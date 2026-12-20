@@ -1,0 +1,22 @@
+
+{
+  "$schema": "https://schema.railpack.com",
+  "buildAptPackages": [
+    "...",
+    "build-essential"
+  ],
+  "steps": {
+    "build": {
+      "commands": [
+        "...",
+        "g++ -std=c++17 -O2 -Wall -Wextra algorithms/allocate.cpp -o algorithms/allocate"
+      ]
+    }
+  },
+  "deploy": {
+    "aptPackages": [
+      "...",
+      "libstdc++6"
+    ]
+  }
+}
