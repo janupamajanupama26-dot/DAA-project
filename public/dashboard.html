@@ -10,7 +10,7 @@
         :root {
             --background: #FFF9F2;
             --primary: #C2410C;
-            --secondary: #EA580C;
+            --secondary: #EA5800;
             --accent: #FED7AA;
             --card: #FFFFFF;
             --text: #292524;
@@ -389,6 +389,18 @@
             margin: 28px 0 16px;
         }
 
+        .empty-message {
+            color: var(--muted);
+            font-size: 13px;
+            padding: 8px 0;
+        }
+
+        .error-message {
+            color: var(--danger);
+            font-size: 13px;
+            margin-bottom: 18px;
+        }
+
         footer {
             text-align: center;
             padding: 25px;
@@ -496,6 +508,8 @@
         <div class="date-label" id="currentDate"></div>
     </section>
 
+    <p id="dashboardError" class="error-message" role="alert"></p>
+
     <section class="stats-grid">
 
         <div class="stat-card">
@@ -512,8 +526,8 @@
                 <div class="stat-icon">📦</div>
             </div>
             <p class="stat-label">Equipment Types</p>
-            <h2 id="totalEquipment">8</h2>
-            <p class="stat-note">Inventory categories</p>
+            <h2 id="totalEquipment">0</h2>
+            <p class="stat-note">Inventory records</p>
         </div>
 
         <div class="stat-card">
@@ -521,8 +535,8 @@
                 <div class="stat-icon">✓</div>
             </div>
             <p class="stat-label">Available Units</p>
-            <h2 id="availableUnits">211</h2>
-            <p class="stat-note">Ready for allocation</p>
+            <h2 id="availableUnits">0</h2>
+            <p class="stat-note">Currently available</p>
         </div>
 
         <div class="stat-card">
@@ -530,8 +544,8 @@
                 <div class="stat-icon">⚙️</div>
             </div>
             <p class="stat-label">Allocated Units</p>
-            <h2 id="allocatedUnits">54</h2>
-            <p class="stat-note">Currently allocated (demo)</p>
+            <h2 id="allocatedUnits">0</h2>
+            <p class="stat-note">Inventory units not available</p>
         </div>
 
     </section>
@@ -593,50 +607,14 @@
             <div class="panel-heading">
                 <div>
                     <h2>Equipment Availability</h2>
-                    <p>Current sample inventory distribution.</p>
+                    <p>Live inventory distribution by category.</p>
                 </div>
 
                 <a href="equipment.html">View Inventory →</a>
             </div>
 
-            <div class="progress-section">
-                <div class="progress-top">
-                    <span>Furniture</span>
-                    <span>104 / 130</span>
-                </div>
-                <div class="progress-track">
-                    <div class="progress-fill" style="width:80%"></div>
-                </div>
-            </div>
-
-            <div class="progress-section">
-                <div class="progress-top">
-                    <span>Audio</span>
-                    <span>25 / 35</span>
-                </div>
-                <div class="progress-track">
-                    <div class="progress-fill" style="width:71.4%"></div>
-                </div>
-            </div>
-
-            <div class="progress-section">
-                <div class="progress-top">
-                    <span>Visual</span>
-                    <span>14 / 18</span>
-                </div>
-                <div class="progress-track">
-                    <div class="progress-fill" style="width:77.8%"></div>
-                </div>
-            </div>
-
-            <div class="progress-section">
-                <div class="progress-top">
-                    <span>Lighting</span>
-                    <span>68 / 82</span>
-                </div>
-                <div class="progress-track">
-                    <div class="progress-fill" style="width:82.9%"></div>
-                </div>
+            <div id="equipmentAvailability">
+                <p class="empty-message">Loading inventory...</p>
             </div>
 
         </div>
@@ -695,23 +673,7 @@
     <section class="panel">
 
         <div class="activity-list" id="activityList">
-
-            <div class="activity-item">
-                <div class="activity-icon">🚀</div>
-                <div class="activity-info">
-                    <h3>Welcome to EventKit</h3>
-                    <p>Your event management dashboard is ready.</p>
-                </div>
-            </div>
-
-            <div class="activity-item">
-                <div class="activity-icon">📦</div>
-                <div class="activity-info">
-                    <h3>Equipment inventory initialized</h3>
-                    <p>Sample equipment records are available for demonstration.</p>
-                </div>
-            </div>
-
+            <p class="empty-message">Loading recent activity...</p>
         </div>
 
     </section>
@@ -746,97 +708,30 @@
     © 2026 EventKit | Smart Event Equipment Sharing and Allocation System
 </footer>
 
-<script>
 
+<script>
     function toggleMenu() {
         document.getElementById("navigation").classList.toggle("show");
     }
 
-    // Display current date
-    document.getElementById("currentDate").textContent =
-        new Date().toLocaleDateString("en-IN", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric"
-        });
+    // Display current date as DD-MM-YYYY
+    function formatCurrentDate(date) {
+        const day = String(date.getDate()).padStart(2, "0");
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const year = date.getFullYear();
 
-    // Sample equipment inventory
-    const equipment = [
-        { total: 100, available: 80 },
-        { total: 30, available: 24 },
-        { total: 20, available: 15 },
-        { total: 15, available: 10 },
-        { total: 10, available: 8 },
-        { total: 8, available: 6 },
-        { total: 32, available: 26 },
-        { total: 50, available: 42 }
-    ];
-
-    const totalUnits = equipment.reduce(
-        (sum, item) => sum + item.total, 0
-    );
-
-    const availableUnits = equipment.reduce(
-        (sum, item) => sum + item.available, 0
-    );
-
-    document.getElementById("totalEquipment").textContent =
-        equipment.length;
-
-    document.getElementById("availableUnits").textContent =
-        availableUnits;
-
-    document.getElementById("allocatedUnits").textContent =
-        totalUnits - availableUnits;
-
-    // Read persistent event data from the Events page
-    function loadSavedEvents() {
-        try {
-            const storedEvents = localStorage.getItem("eventkit_events");
-
-            if (!storedEvents) {
-                return [];
-            }
-
-            const parsedEvents = JSON.parse(storedEvents);
-
-            return Array.isArray(parsedEvents) ? parsedEvents : [];
-
-        } catch (error) {
-            console.error("Unable to read saved events:", error);
-            return [];
-        }
+        return `${day}-${month}-${year}`;
     }
 
-    const savedEvents = loadSavedEvents();
+    document.getElementById("currentDate").textContent =
+        formatCurrentDate(new Date());
 
-    // Total events
-    document.getElementById("totalEvents").textContent =
-        savedEvents.length;
+    function formatCurrency(amount) {
+        return "₹" + Number(amount || 0).toLocaleString("en-IN", {
+            maximumFractionDigits: 2
+        });
+    }
 
-    // Event status counts
-    document.getElementById("pendingCount").textContent =
-        savedEvents.filter(event => event.status === "Pending").length;
-
-    document.getElementById("approvedCount").textContent =
-        savedEvents.filter(event => event.status === "Approved").length;
-
-    document.getElementById("completedCount").textContent =
-        savedEvents.filter(event => event.status === "Completed").length;
-
-    document.getElementById("cancelledCount").textContent =
-        savedEvents.filter(event => event.status === "Cancelled").length;
-
-    // Calculate total event budget
-    const totalBudget = savedEvents.reduce(
-        (sum, event) => sum + (Number(event.budget) || 0),
-        0
-    );
-
-    document.getElementById("totalBudget").textContent =
-        "₹" + totalBudget.toLocaleString("en-IN");
-
-    // Escape HTML to prevent user-entered text from becoming HTML
     function escapeHTML(value) {
         return String(value ?? "").replace(/[&<>"']/g, character => ({
             "&": "&amp;",
@@ -847,42 +742,222 @@
         })[character]);
     }
 
-    // Display the five most recent events
-    const activityList = document.getElementById("activityList");
+    function normalizeStatus(status) {
+        return String(status || "Pending").trim().toLowerCase();
+    }
 
-    if (savedEvents.length > 0) {
+    async function loadDashboard() {
+        const errorBox = document.getElementById("dashboardError");
+        errorBox.textContent = "";
 
-        const recentEvents = savedEvents.slice(-5).reverse();
+        try {
+            const [eventsResponse, equipmentResponse] = await Promise.all([
+                fetch("/api/events"),
+                fetch("/api/equipment")
+            ]);
 
-        activityList.innerHTML = recentEvents.map(event => `
+            if (!eventsResponse.ok || !equipmentResponse.ok) {
+                throw new Error("Unable to retrieve dashboard data from the server.");
+            }
+
+            const eventsData = await eventsResponse.json();
+            const equipmentData = await equipmentResponse.json();
+
+            if (
+                eventsData.success !== true ||
+                equipmentData.success !== true ||
+                !Array.isArray(eventsData.events) ||
+                !Array.isArray(equipmentData.equipment)
+            ) {
+                throw new Error("The server returned an invalid data response.");
+            }
+
+            const events = eventsData.events;
+            const equipment = equipmentData.equipment;
+
+            updateEventStatistics(events);
+            updateEquipmentStatistics(equipment);
+            updateRecentActivity(events, equipment);
+
+        } catch (error) {
+            console.error("Dashboard loading error:", error);
+
+            errorBox.textContent =
+                "Unable to load live dashboard data. Please refresh the page.";
+
+            document.getElementById("equipmentAvailability").innerHTML =
+                '<p class="empty-message">Inventory data is unavailable.</p>';
+
+            document.getElementById("activityList").innerHTML =
+                '<p class="empty-message">Recent activity is unavailable.</p>';
+        }
+    }
+
+    function updateEventStatistics(events) {
+        document.getElementById("totalEvents").textContent =
+            events.length;
+
+        const pending = events.filter(
+            event => normalizeStatus(event.status) === "pending"
+        ).length;
+
+        const approved = events.filter(
+            event => normalizeStatus(event.status) === "approved"
+        ).length;
+
+        const completed = events.filter(
+            event => normalizeStatus(event.status) === "completed"
+        ).length;
+
+        const cancelled = events.filter(
+            event => normalizeStatus(event.status) === "cancelled"
+        ).length;
+
+        document.getElementById("pendingCount").textContent = pending;
+        document.getElementById("approvedCount").textContent = approved;
+        document.getElementById("completedCount").textContent = completed;
+        document.getElementById("cancelledCount").textContent = cancelled;
+
+        const totalBudget = events.reduce(
+            (sum, event) => sum + (Number(event.budget) || 0),
+            0
+        );
+
+        document.getElementById("totalBudget").textContent =
+            formatCurrency(totalBudget);
+    }
+
+    function updateEquipmentStatistics(equipment) {
+        const totalTypes = equipment.length;
+
+        const totalUnits = equipment.reduce(
+            (sum, item) => sum + (Number(item.total_quantity) || 0),
+            0
+        );
+
+        const availableUnits = equipment.reduce(
+            (sum, item) => sum + (Number(item.available_quantity) || 0),
+            0
+        );
+
+        const unavailableUnits = totalUnits - availableUnits;
+
+        document.getElementById("totalEquipment").textContent =
+            totalTypes;
+
+        document.getElementById("availableUnits").textContent =
+            availableUnits;
+
+        document.getElementById("allocatedUnits").textContent =
+            unavailableUnits;
+
+        const categories = {};
+
+        equipment.forEach(item => {
+            const category = item.category || "Other";
+
+            if (!categories[category]) {
+                categories[category] = {
+                    total: 0,
+                    available: 0
+                };
+            }
+
+            categories[category].total +=
+                Number(item.total_quantity) || 0;
+
+            categories[category].available +=
+                Number(item.available_quantity) || 0;
+        });
+
+        const availabilityContainer =
+            document.getElementById("equipmentAvailability");
+
+        const categoryNames = Object.keys(categories).sort();
+
+        if (categoryNames.length === 0) {
+            availabilityContainer.innerHTML =
+                '<p class="empty-message">No equipment records available.</p>';
+            return;
+        }
+
+        availabilityContainer.innerHTML = categoryNames.map(category => {
+            const item = categories[category];
+
+            const percentage = item.total > 0
+                ? (item.available / item.total) * 100
+                : 0;
+
+            return `
+                <div class="progress-section">
+                    <div class="progress-top">
+                        <span>${escapeHTML(category)}</span>
+                        <span>${item.available} / ${item.total}</span>
+                    </div>
+
+                    <div class="progress-track">
+                        <div
+                            class="progress-fill"
+                            style="width: ${Math.max(0, Math.min(100, percentage))}%"
+                        ></div>
+                    </div>
+                </div>
+            `;
+        }).join("");
+    }
+
+    function updateRecentActivity(events, equipment) {
+        const activityList = document.getElementById("activityList");
+
+        const recentEvents = events.slice(0, 5).map(event => ({
+            type: "event",
+            title: event.event_name,
+            description:
+                `${event.venue || "Venue not specified"} | ${event.status || "Pending"}`,
+            icon: "📅",
+            id: Number(event.event_id) || 0
+        }));
+
+        const recentEquipment = equipment.slice(0, 5).map(item => ({
+            type: "equipment",
+            title: item.equipment_name,
+            description:
+                `${item.category || "Other"} | Quantity: ${item.total_quantity}`,
+            icon: "📦",
+            id: Number(item.equipment_id) || 0
+        }));
+
+        const activities = [
+            ...recentEvents,
+            ...recentEquipment
+        ].slice(0, 8);
+
+        if (activities.length === 0) {
+            activityList.innerHTML = `
+                <p class="empty-message">
+                    No events or equipment records have been registered yet.
+                </p>
+            `;
+            return;
+        }
+
+        activityList.innerHTML = activities.map(activity => `
             <div class="activity-item">
-                <div class="activity-icon">📅</div>
+                <div class="activity-icon">
+                    ${activity.icon}
+                </div>
 
                 <div class="activity-info">
-                    <h3>${escapeHTML(event.name)}</h3>
-                    <p>
-                        ${escapeHTML(event.venue)}
-                        | ${escapeHTML(event.status)}
-                    </p>
+                    <h3>${escapeHTML(activity.title)}</h3>
+                    <p>${escapeHTML(activity.description)}</p>
                 </div>
             </div>
         `).join("");
-
-    } else {
-
-        activityList.innerHTML = `
-            <div class="activity-item">
-                <div class="activity-icon">📅</div>
-                <div class="activity-info">
-                    <h3>No events registered yet</h3>
-                    <p>Create your first event to see it here.</p>
-                </div>
-            </div>
-        `;
-
     }
 
+    loadDashboard();
 </script>
+
 
 </body>
 </html>

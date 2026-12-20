@@ -10,7 +10,7 @@
         :root {
             --background: #FFF9F2;
             --primary: #C2410C;
-            --secondary: #EA580C;
+            --secondary: #EA5800;
             --accent: #FED7AA;
             --card: #FFFFFF;
             --text: #292524;
@@ -229,6 +229,11 @@
             background: var(--secondary);
         }
 
+        .submit-btn:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
         .events-panel {
             min-width: 0;
         }
@@ -352,6 +357,27 @@
             margin-bottom: 12px;
         }
 
+        .message {
+            display: none;
+            padding: 12px;
+            margin-bottom: 15px;
+            border-radius: 9px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .message.success {
+            display: block;
+            color: #166534;
+            background: #DCFCE7;
+        }
+
+        .message.error {
+            display: block;
+            color: #991B1B;
+            background: #FEE2E2;
+        }
+
         footer {
             text-align: center;
             padding: 25px;
@@ -460,7 +486,6 @@
             <h1>Event Management</h1>
             <p>Create events, manage schedules and organize your event requirements.</p>
         </div>
-
         <div class="heading-tag">EVENT PLANNER</div>
     </section>
 
@@ -501,12 +526,18 @@
                 <p>Enter the details to register an event.</p>
             </div>
 
+            <div id="formMessage" class="message"></div>
+
             <form id="eventForm">
 
                 <div class="form-group">
                     <label for="eventName">Event Name</label>
-                    <input type="text" id="eventName"
-                        placeholder="e.g. Annual College Fest" required>
+                    <input
+                        type="text"
+                        id="eventName"
+                        placeholder="e.g. Annual College Fest"
+                        required
+                    >
                 </div>
 
                 <div class="form-group">
@@ -530,17 +561,27 @@
 
                 <div class="form-group">
                     <label for="venue">Event Venue</label>
-                    <input type="text" id="venue"
-                        placeholder="Enter event location" required>
+                    <input
+                        type="text"
+                        id="venue"
+                        placeholder="Enter event location"
+                        required
+                    >
                 </div>
 
                 <div class="form-group">
                     <label for="budget">Estimated Budget (₹)</label>
-                    <input type="number" id="budget"
-                        placeholder="Enter budget" min="1" required>
+                    <input
+                        type="number"
+                        id="budget"
+                        placeholder="Enter budget"
+                        min="1"
+                        step="0.01"
+                        required
+                    >
                 </div>
 
-                <button type="submit" class="submit-btn">
+                <button type="submit" class="submit-btn" id="submitBtn">
                     + Register Event
                 </button>
 
@@ -557,8 +598,12 @@
 
             <div class="event-toolbar">
 
-                <input type="text" id="searchEvent"
-                    placeholder="Search events..." oninput="filterEvents()">
+                <input
+                    type="text"
+                    id="searchEvent"
+                    placeholder="Search events..."
+                    oninput="filterEvents()"
+                >
 
                 <select id="statusFilter" onchange="filterEvents()">
                     <option value="all">All Status</option>
@@ -570,7 +615,13 @@
 
             </div>
 
-            <div class="event-list" id="eventList"></div>
+            <div class="event-list" id="eventList">
+                <div class="empty">
+                    <div class="empty-icon">⏳</div>
+                    <h3>Loading Events</h3>
+                    <p>Please wait while events are retrieved.</p>
+                </div>
+            </div>
 
         </div>
 
@@ -582,46 +633,16 @@
     © 2026 EventKit | Smart Event Equipment Sharing and Allocation System
 </footer>
 
-<script>
 
-    // One consistent key is used by Events and Dashboard.
-    const STORAGE_KEY = "eventkit_events";
+<script>
+    const API_URL = "/api/events";
 
     let events = [];
-
-    // Load previously saved events.
-    function loadEvents() {
-        try {
-            const savedEvents = localStorage.getItem(STORAGE_KEY);
-            const parsedEvents = savedEvents ? JSON.parse(savedEvents) : [];
-
-            events = Array.isArray(parsedEvents) ? parsedEvents : [];
-
-        } catch (error) {
-            console.error("Could not load events:", error);
-            events = [];
-        }
-    }
-
-    // Save events to browser storage.
-    function saveEvents() {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
-            return true;
-
-        } catch (error) {
-            console.error("Could not save events:", error);
-
-            alert("Unable to save event. Check your browser storage settings.");
-            return false;
-        }
-    }
 
     function toggleMenu() {
         document.getElementById("navigation").classList.toggle("show");
     }
 
-    // Set today's date as the minimum event date.
     const dateInput = document.getElementById("eventDate");
 
     const today = new Date();
@@ -632,10 +653,52 @@
 
     dateInput.min = localDate;
 
-    // Register a new event.
-    document.getElementById("eventForm").addEventListener("submit", function(e) {
+    function showMessage(message, type) {
+        const messageBox = document.getElementById("formMessage");
+        messageBox.textContent = message;
+        messageBox.className = "message " + type;
+    }
 
+    function clearMessage() {
+        const messageBox = document.getElementById("formMessage");
+        messageBox.textContent = "";
+        messageBox.className = "message";
+    }
+
+    async function loadEvents() {
+        const eventList = document.getElementById("eventList");
+
+        try {
+            const response = await fetch(API_URL);
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(data.message || "Could not retrieve events.");
+            }
+
+            events = Array.isArray(data.events) ? data.events : [];
+
+            renderEvents(events);
+            updateStats();
+
+        } catch (error) {
+            console.error("Event loading error:", error);
+
+            eventList.innerHTML = `
+                <div class="empty">
+                    <div class="empty-icon">⚠️</div>
+                    <h3>Unable to Load Events</h3>
+                    <p>${escapeHTML(error.message)}</p>
+                    <p>Please check your server and database connection.</p>
+                </div>
+            `;
+        }
+    }
+
+    document.getElementById("eventForm").addEventListener("submit", async function(e) {
         e.preventDefault();
+
+        clearMessage();
 
         const name = document.getElementById("eventName").value.trim();
         const date = dateInput.value;
@@ -644,57 +707,74 @@
         const venue = document.getElementById("venue").value.trim();
         const budget = Number(document.getElementById("budget").value);
 
-        if (!name || !date || !start || !end || !venue) {
-            alert("Please complete all event details.");
+        if (!name || !date || !start || !end || !venue || !Number.isFinite(budget)) {
+            showMessage("Please complete all event details.", "error");
+            return;
+        }
+
+        if (date < localDate) {
+            showMessage("Event date cannot be in the past.", "error");
             return;
         }
 
         if (start >= end) {
-            alert("End time must be later than start time.");
+            showMessage("End time must be later than start time.", "error");
             return;
         }
 
-        if (!Number.isFinite(budget) || budget <= 0) {
-            alert("Please enter a valid budget.");
+        if (budget <= 0) {
+            showMessage("Please enter a valid budget.", "error");
             return;
         }
 
-        const newEvent = {
-            id: Date.now(),
-            name: name,
-            date: date,
-            start: start,
-            end: end,
-            venue: venue,
-            budget: budget,
-            status: "Pending"
-        };
+        const submitBtn = document.getElementById("submitBtn");
 
-        events.push(newEvent);
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Saving Event...";
 
-        // Save before clearing the form.
-        if (!saveEvents()) {
-            events.pop();
-            return;
+        try {
+            const response = await fetch(API_URL, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    event_name: name,
+                    event_date: date,
+                    start_time: start,
+                    end_time: end,
+                    venue: venue,
+                    budget: budget
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(data.message || "Unable to register event.");
+            }
+
+            this.reset();
+            dateInput.min = localDate;
+
+            showMessage("Event registered successfully and saved to MySQL!", "success");
+
+            await loadEvents();
+
+        } catch (error) {
+            console.error("Event registration error:", error);
+            showMessage(error.message, "error");
+
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = "+ Register Event";
         }
-
-        renderEvents(events);
-        updateStats();
-
-        this.reset();
-        dateInput.min = localDate;
-
-        alert("Event registered and saved successfully!");
-
     });
 
-    // Display event cards.
     function renderEvents(items) {
-
         const eventList = document.getElementById("eventList");
 
-        if (items.length === 0) {
-
+        if (!items.length) {
             eventList.innerHTML = `
                 <div class="empty">
                     <div class="empty-icon">📋</div>
@@ -702,40 +782,35 @@
                     <p>Create your first event using the form.</p>
                 </div>
             `;
-
             return;
         }
 
         eventList.innerHTML = items.map(event => `
-
             <article class="event-card">
 
                 <div class="event-top">
-
                     <div>
-                        <h3>${escapeHTML(event.name)}</h3>
-
+                        <h3>${escapeHTML(event.event_name)}</h3>
                         <p class="event-location">
-                            📍 ${escapeHTML(event.venue)}
+                            📍 ${escapeHTML(event.venue || "Venue not specified")}
                         </p>
                     </div>
 
                     <span class="status ${escapeHTML(String(event.status).toLowerCase())}">
                         ${escapeHTML(event.status)}
                     </span>
-
                 </div>
 
                 <div class="event-details">
 
                     <div class="detail-item">
                         Event Date
-                        <strong>${formatDate(event.date)}</strong>
+                        <strong>${formatDate(event.event_date)}</strong>
                     </div>
 
                     <div class="detail-item">
                         Event Time
-                        <strong>${formatTime(event.start)} - ${formatTime(event.end)}</strong>
+                        <strong>${formatTime(event.start_time)} - ${formatTime(event.end_time)}</strong>
                     </div>
 
                     <div class="detail-item">
@@ -745,101 +820,91 @@
 
                     <div class="detail-item">
                         Event ID
-                        <strong>#${String(event.id).slice(-6)}</strong>
+                        <strong>#${event.event_id}</strong>
                     </div>
 
                 </div>
 
             </article>
-
         `).join("");
-
     }
 
-    // Update event statistics.
     function updateStats() {
-
         document.getElementById("totalEvents").textContent = events.length;
 
         document.getElementById("pendingEvents").textContent =
-            events.filter(e => e.status === "Pending").length;
+            events.filter(event => event.status === "Pending").length;
 
         document.getElementById("approvedEvents").textContent =
-            events.filter(e => e.status === "Approved").length;
+            events.filter(event => event.status === "Approved").length;
 
         document.getElementById("completedEvents").textContent =
-            events.filter(e => e.status === "Completed").length;
-
+            events.filter(event => event.status === "Completed").length;
     }
 
-    // Search and filter events.
     function filterEvents() {
-
-        const search = document.getElementById("searchEvent")
-            .value.toLowerCase().trim();
+        const search = document.getElementById("searchEvent").value
+            .toLowerCase().trim();
 
         const status = document.getElementById("statusFilter").value;
 
         const filtered = events.filter(event => {
-
             const matchesSearch =
-                String(event.name).toLowerCase().includes(search) ||
-                String(event.venue).toLowerCase().includes(search);
+                String(event.event_name).toLowerCase().includes(search) ||
+                String(event.venue || "").toLowerCase().includes(search);
 
             const matchesStatus =
                 status === "all" || event.status === status;
 
             return matchesSearch && matchesStatus;
-
         });
 
         renderEvents(filtered);
-
     }
 
-    function formatDate(date) {
+    // Display dates as DD-MM-YYYY
+    function formatDate(dateValue) {
+        if (!dateValue) return "";
 
-        return new Date(date + "T00:00:00").toLocaleDateString("en-IN", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric"
-        });
+        const date = String(dateValue).slice(0, 10);
+        const parts = date.split("-");
 
+        if (parts.length !== 3) {
+            return escapeHTML(date);
+        }
+
+        const [year, month, day] = parts;
+
+        return `${day}-${month}-${year}`;
     }
 
-    function formatTime(time) {
+    function formatTime(timeValue) {
+        const parts = String(timeValue).split(":");
 
-        const [hours, minutes] = time.split(":");
+        const hours = Number(parts[0]);
+        const minutes = Number(parts[1]);
 
         const date = new Date();
-
-        date.setHours(Number(hours), Number(minutes));
+        date.setHours(hours, minutes, 0, 0);
 
         return date.toLocaleTimeString("en-IN", {
             hour: "2-digit",
             minute: "2-digit",
             hour12: true
         });
-
     }
 
     function escapeHTML(value) {
-
-        return String(value).replace(/[&<>"']/g, character => ({
+        return String(value ?? "").replace(/[&<>"']/g, character => ({
             "&": "&amp;",
             "<": "&lt;",
             ">": "&gt;",
             '"': "&quot;",
             "'": "&#39;"
         })[character]);
-
     }
 
-    // Restore events whenever the page opens or refreshes.
     loadEvents();
-    renderEvents(events);
-    updateStats();
-
 </script>
 
 </body>

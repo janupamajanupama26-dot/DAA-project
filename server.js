@@ -1,4 +1,3 @@
-
 require("dotenv").config();
 
 const express = require("express");
@@ -15,7 +14,7 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use(express.static(path.join(__dirname, "public")));
 
-// Server health check
+// Health check
 app.get("/api/health", (req, res) => {
     res.json({
         success: true,
@@ -38,16 +37,21 @@ app.get("/api/db-test", async (req, res) => {
             database: rows[0].databaseName,
             mysqlVersion: rows[0].mysqlVersion
         });
-
     } catch (error) {
         console.error("Database connection error:", error.message);
 
         res.status(500).json({
             success: false,
-            message: "MySQL connection failed. Check Railway variables and database status."
+            message: "MySQL connection failed."
         });
     }
 });
+
+// Application APIs
+app.use("/api/equipment", require("./routes/equipment"));
+app.use("/api/events", require("./routes/events"));
+app.use("/api/requirements", require("./routes/requirements"));
+app.use("/api/allocations", require("./routes/allocations"));
 
 app.listen(PORT, "0.0.0.0", () => {
     console.log(`EventKit running on port ${PORT}`);

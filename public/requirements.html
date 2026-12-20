@@ -1,0 +1,688 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Requirements | EventKit</title>
+
+    <style>
+        :root {
+            --background: #FFF9F2;
+            --primary: #C2410C;
+            --secondary: #EA5800;
+            --accent: #FED7AA;
+            --card: #FFFFFF;
+            --text: #292524;
+            --muted: #78716C;
+            --border: #F1E5D9;
+            --shadow: 0 8px 28px rgba(120, 53, 15, 0.08);
+            --radius: 18px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: var(--background);
+            color: var(--text);
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 7%;
+            background: white;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .logo {
+            font-size: 29px;
+            font-weight: 800;
+            letter-spacing: -1.5px;
+            color: var(--text);
+            text-decoration: none;
+        }
+
+        .logo span {
+            color: var(--primary);
+        }
+
+        nav {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+        }
+
+        nav a {
+            color: var(--text);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        nav a:hover,
+        nav a.active {
+            color: var(--primary);
+        }
+
+        .menu-toggle {
+            display: none;
+            border: none;
+            background: none;
+            font-size: 26px;
+            cursor: pointer;
+        }
+
+        .container {
+            width: 86%;
+            max-width: 1200px;
+            margin: 40px auto;
+        }
+
+        .page-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 28px;
+        }
+
+        h1 {
+            font-size: 30px;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: var(--muted);
+        }
+
+        .back-link {
+            color: var(--primary);
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 28px;
+            box-shadow: var(--shadow);
+            margin-bottom: 25px;
+        }
+
+        .card h2 {
+            font-size: 21px;
+            margin-bottom: 8px;
+        }
+
+        .card-description {
+            color: var(--muted);
+            margin-bottom: 22px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 13px 14px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: #FFFCF9;
+            color: var(--text);
+            font-size: 15px;
+            outline: none;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--secondary);
+        }
+
+        .form-actions {
+            margin-top: 22px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .primary-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 13px 22px;
+            border-radius: 10px;
+        }
+
+        .primary-btn:hover {
+            background: var(--secondary);
+        }
+
+        .primary-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .message {
+            display: none;
+            padding: 13px;
+            border-radius: 10px;
+            margin-top: 18px;
+            font-weight: 600;
+        }
+
+        .message.success {
+            display: block;
+            background: #DCFCE7;
+            color: #166534;
+        }
+
+        .message.error {
+            display: block;
+            background: #FEE2E2;
+            color: #991B1B;
+        }
+
+        .requirements-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+        }
+
+        .requirement-item {
+            padding: 19px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: #FFFCF9;
+        }
+
+        .requirement-item h3 {
+            margin-bottom: 9px;
+            font-size: 17px;
+        }
+
+        .requirement-item p {
+            color: var(--muted);
+            font-size: 14px;
+            margin-top: 6px;
+        }
+
+        .empty-state {
+            color: var(--muted);
+            padding: 20px 0;
+        }
+
+        .event-info {
+            background: #FFF4E8;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+            color: var(--text);
+        }
+
+        footer {
+            text-align: center;
+            color: var(--muted);
+            padding: 25px;
+            margin-top: 35px;
+        }
+
+        @media (max-width: 768px) {
+            .navbar {
+                padding: 15px 5%;
+            }
+
+            .menu-toggle {
+                display: block;
+            }
+
+            nav {
+                display: none;
+                position: absolute;
+                top: 68px;
+                left: 0;
+                width: 100%;
+                background: white;
+                padding: 20px 7%;
+                flex-direction: column;
+                align-items: flex-start;
+                box-shadow: var(--shadow);
+            }
+
+            nav.open {
+                display: flex;
+            }
+
+            .container {
+                width: 92%;
+                margin: 28px auto;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .card {
+                padding: 21px;
+            }
+
+            h1 {
+                font-size: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="navbar">
+    <a href="/" class="logo">event<span>kit.</span></a>
+
+    <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation">☰</button>
+
+    <nav id="navLinks">
+        <a href="index.html">Home</a>
+        <a href="equipment.html">Equipment</a>
+        <a href="events.html">Events</a>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="requirements.html" class="active">Requirements</a>
+    </nav>
+</header>
+
+<main class="container">
+
+    <div class="page-heading">
+        <div>
+            <h1>Event Requirements</h1>
+            <p class="subtitle">Select equipment and quantities needed for each event.</p>
+        </div>
+
+        <a href="dashboard.html" class="back-link">← Back to Dashboard</a>
+    </div>
+
+    <section class="card">
+        <h2>Add Equipment Requirement</h2>
+        <p class="card-description">
+            Choose an event, select equipment and specify the required quantity.
+        </p>
+
+        <div class="event-info" id="eventInfo">
+            Loading events...
+        </div>
+
+        <form id="requirementForm">
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label for="eventSelect">Select Event</label>
+                    <select id="eventSelect" required>
+                        <option value="">Loading events...</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="equipmentSelect">Select Equipment</label>
+                    <select id="equipmentSelect" required>
+                        <option value="">Loading equipment...</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="quantity">Required Quantity</label>
+                    <input
+                        type="number"
+                        id="quantity"
+                        min="1"
+                        step="1"
+                        placeholder="Enter quantity"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="priority">Requirement Priority</label>
+                    <select id="priority" required>
+                        <option value="1">1 - Low</option>
+                        <option value="2">2 - Normal</option>
+                        <option value="3" selected>3 - Medium</option>
+                        <option value="4">4 - High</option>
+                        <option value="5">5 - Critical</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="primary-btn" id="submitBtn">
+                    + Add Requirement
+                </button>
+            </div>
+
+            <div id="message" class="message"></div>
+
+        </form>
+    </section>
+
+    <section class="card">
+        <h2>Required Equipment</h2>
+        <p class="card-description">
+            Equipment requirements saved for the selected event.
+        </p>
+
+        <div id="requirementsList" class="requirements-list">
+            <p class="empty-state">Loading requirements...</p>
+        </div>
+    </section>
+
+</main>
+
+<footer>
+    © 2026 EventKit | Smart Event Equipment Sharing and Allocation System
+</footer>
+
+<script>
+    const eventSelect = document.getElementById("eventSelect");
+    const equipmentSelect = document.getElementById("equipmentSelect");
+    const requirementForm = document.getElementById("requirementForm");
+    const requirementsList = document.getElementById("requirementsList");
+    const message = document.getElementById("message");
+    const submitBtn = document.getElementById("submitBtn");
+    const eventInfo = document.getElementById("eventInfo");
+
+    let events = [];
+    let equipment = [];
+
+    document.getElementById("menuToggle").addEventListener("click", () => {
+        document.getElementById("navLinks").classList.toggle("open");
+    });
+
+    function showMessage(text, type) {
+        message.textContent = text;
+        message.className = "message " + type;
+    }
+
+    function clearMessage() {
+        message.textContent = "";
+        message.className = "message";
+    }
+
+    function formatDate(dateValue) {
+        const date = String(dateValue).slice(0, 10);
+        const parts = date.split("-");
+
+        if (parts.length !== 3) return date;
+
+        return `${parts[2]}-${parts[1]}-${parts[0]}`;
+    }
+
+    async function loadInitialData() {
+        try {
+            const [eventsResponse, equipmentResponse] = await Promise.all([
+                fetch("/api/events"),
+                fetch("/api/equipment")
+            ]);
+
+            if (!eventsResponse.ok) {
+                throw new Error("Events API returned HTTP " + eventsResponse.status);
+            }
+
+            if (!equipmentResponse.ok) {
+                throw new Error("Equipment API returned HTTP " + equipmentResponse.status);
+            }
+
+            const eventsData = await eventsResponse.json();
+            const equipmentData = await equipmentResponse.json();
+
+            events = eventsData.events || [];
+            equipment = equipmentData.equipment || [];
+
+            eventSelect.innerHTML = '<option value="">Choose an event</option>';
+
+            events.forEach(event => {
+                const option = document.createElement("option");
+                option.value = event.event_id;
+                option.textContent = event.event_name;
+                eventSelect.appendChild(option);
+            });
+
+            equipmentSelect.innerHTML = '<option value="">Choose equipment</option>';
+
+            equipment.forEach(item => {
+                const option = document.createElement("option");
+                option.value = item.equipment_id;
+                option.textContent =
+                    `${item.equipment_name} (${item.available_quantity} available)`;
+
+                equipmentSelect.appendChild(option);
+            });
+
+            if (events.length === 0) {
+                eventInfo.textContent = "No events found. Create an event first.";
+                requirementsList.innerHTML =
+                    '<p class="empty-state">Create an event before adding requirements.</p>';
+                return;
+            }
+
+            eventSelect.value = events[0].event_id;
+            updateEventInfo();
+            await loadRequirements();
+
+            if (equipment.length === 0) {
+                equipmentSelect.innerHTML =
+                    '<option value="">No equipment available</option>';
+            }
+
+        } catch (error) {
+            console.error("Requirements page loading error:", error);
+            eventInfo.textContent = error.message;
+            showMessage("Unable to load events or equipment. Check the server.", "error");
+        }
+    }
+
+    function updateEventInfo() {
+        const selectedEvent = events.find(
+            event => Number(event.event_id) === Number(eventSelect.value)
+        );
+
+        if (!selectedEvent) {
+            eventInfo.textContent = "Select an event to view its details.";
+            return;
+        }
+
+        eventInfo.textContent =
+            `${selectedEvent.event_name} | ${formatDate(selectedEvent.event_date)} | ` +
+            `${selectedEvent.venue} | Budget: ₹${Number(selectedEvent.budget).toLocaleString("en-IN")}`;
+    }
+
+    async function loadRequirements() {
+        const eventId = eventSelect.value;
+
+        if (!eventId) {
+            requirementsList.innerHTML =
+                '<p class="empty-state">Select an event to view its requirements.</p>';
+            return;
+        }
+
+        requirementsList.innerHTML =
+            '<p class="empty-state">Loading requirements...</p>';
+
+        try {
+            const response = await fetch(`/api/requirements/${eventId}`);
+
+            if (!response.ok) {
+                throw new Error("Requirements API returned HTTP " + response.status);
+            }
+
+            const data = await response.json();
+            const requirements = data.requirements || [];
+
+            requirementsList.innerHTML = "";
+
+            if (requirements.length === 0) {
+                requirementsList.innerHTML =
+                    '<p class="empty-state">No equipment requirements added for this event yet.</p>';
+                return;
+            }
+
+            requirements.forEach(item => {
+                const card = document.createElement("div");
+                card.className = "requirement-item";
+
+                const heading = document.createElement("h3");
+                heading.textContent = item.equipment_name;
+
+                const category = document.createElement("p");
+                category.textContent = "Category: " + (item.category || "Uncategorized");
+
+                const quantity = document.createElement("p");
+                quantity.textContent = "Required quantity: " + item.required_quantity;
+
+                const priority = document.createElement("p");
+                priority.textContent = "Priority: " + item.priority + " / 5";
+
+                card.append(heading, category, quantity, priority);
+                requirementsList.appendChild(card);
+            });
+
+        } catch (error) {
+            console.error("Requirements retrieval error:", error);
+            requirementsList.textContent = "Unable to load requirements.";
+        }
+    }
+
+    eventSelect.addEventListener("change", async () => {
+        clearMessage();
+        updateEventInfo();
+        await loadRequirements();
+    });
+
+    equipmentSelect.addEventListener("change", () => {
+        const selected = equipment.find(
+            item => Number(item.equipment_id) === Number(equipmentSelect.value)
+        );
+
+        if (selected) {
+            document.getElementById("quantity").max = selected.total_quantity;
+            document.getElementById("quantity").placeholder =
+                `Maximum ${selected.total_quantity}`;
+        } else {
+            document.getElementById("quantity").removeAttribute("max");
+        }
+    });
+
+    requirementForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        clearMessage();
+
+        const eventId = Number(eventSelect.value);
+        const equipmentId = Number(equipmentSelect.value);
+        const quantity = Number(document.getElementById("quantity").value);
+        const priority = Number(document.getElementById("priority").value);
+
+        const selectedEquipment = equipment.find(
+            item => Number(item.equipment_id) === equipmentId
+        );
+
+        if (!eventId || !selectedEquipment) {
+            showMessage("Please select an event and equipment.", "error");
+            return;
+        }
+
+        if (!Number.isInteger(quantity) || quantity <= 0) {
+            showMessage("Enter a valid required quantity.", "error");
+            return;
+        }
+
+        if (quantity > Number(selectedEquipment.total_quantity)) {
+            showMessage(
+                `Maximum total quantity is ${selectedEquipment.total_quantity}.`,
+                "error"
+            );
+            return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Saving...";
+
+        try {
+            const response = await fetch("/api/requirements", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    event_id: eventId,
+                    equipment_id: equipmentId,
+                    required_quantity: quantity,
+                    priority: priority
+                })
+            });
+
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || "Unable to save requirement.");
+            }
+
+            showMessage("Equipment requirement saved successfully!", "success");
+
+            // Preserve the selected event after resetting the form.
+            const savedEventId = eventSelect.value;
+
+            requirementForm.reset();
+
+            eventSelect.value = savedEventId;
+            document.getElementById("priority").value = "3";
+
+            equipmentSelect.value = "";
+            document.getElementById("quantity").value = "";
+            document.getElementById("quantity").removeAttribute("max");
+
+            updateEventInfo();
+            await loadRequirements();
+
+        } catch (error) {
+            console.error("Requirement save error:", error);
+            showMessage(error.message, "error");
+
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = "+ Add Requirement";
+        }
+    });
+
+    loadInitialData();
+</script>
+
+</body>
+</html>
