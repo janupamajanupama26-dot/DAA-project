@@ -1,4 +1,4 @@
-
+@'
 {
   "$schema": "https://schema.railpack.com",
   "buildAptPackages": [
@@ -9,7 +9,7 @@
     "build": {
       "commands": [
         "...",
-        "g++ -std=c++17 -O2 -Wall -Wextra algorithms/allocate.cpp -o algorithms/allocate"
+        "mkdir -p algorithms && g++ -std=c++17 -O2 -Wall -Wextra algorithms/allocate.cpp -o algorithms/allocate"
       ]
     }
   },
@@ -20,3 +20,4 @@
     ]
   }
 }
+'@ | Set-Content -Encoding utf8 .\railpack.json
