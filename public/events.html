@@ -1,0 +1,846 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Management | EventKit</title>
+
+    <style>
+        :root {
+            --background: #FFF9F2;
+            --primary: #C2410C;
+            --secondary: #EA580C;
+            --accent: #FED7AA;
+            --card: #FFFFFF;
+            --text: #292524;
+            --muted: #78716C;
+            --border: #F1E5D9;
+            --success: #15803D;
+            --warning: #B45309;
+            --danger: #DC2626;
+            --shadow: 0 8px 28px rgba(120, 53, 15, 0.08);
+            --radius: 18px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: var(--background);
+            color: var(--text);
+        }
+
+        header {
+            background: white;
+            padding: 17px 6%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .logo {
+            font-size: 29px;
+            font-weight: 800;
+            letter-spacing: -1.5px;
+            color: var(--text);
+            text-decoration: none;
+        }
+
+        .logo span {
+            color: var(--primary);
+        }
+
+        nav {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+        }
+
+        nav a {
+            text-decoration: none;
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        nav a.active,
+        nav a:hover {
+            color: var(--primary);
+        }
+
+        .menu-btn {
+            display: none;
+            border: none;
+            background: none;
+            font-size: 25px;
+            cursor: pointer;
+        }
+
+        main {
+            max-width: 1250px;
+            margin: auto;
+            padding: 38px 5%;
+        }
+
+        .page-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .page-heading h1 {
+            font-size: 30px;
+            margin-bottom: 8px;
+        }
+
+        .page-heading p {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .heading-tag {
+            background: #FFF0E3;
+            color: var(--primary);
+            padding: 10px 16px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 23px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+        .stat-card p {
+            color: var(--muted);
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+
+        .stat-card h2 {
+            font-size: 28px;
+        }
+
+        .stat-icon {
+            font-size: 23px;
+            margin-bottom: 12px;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 0.9fr 1.5fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        .panel {
+            background: white;
+            padding: 25px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+        .panel-heading {
+            margin-bottom: 22px;
+        }
+
+        .panel-heading h2 {
+            font-size: 20px;
+            margin-bottom: 7px;
+        }
+
+        .panel-heading p {
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .form-group {
+            margin-bottom: 17px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+            background: white;
+            color: var(--text);
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: var(--secondary);
+        }
+
+        .time-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 14px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 9px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 5px;
+        }
+
+        .submit-btn:hover {
+            background: var(--secondary);
+        }
+
+        .events-panel {
+            min-width: 0;
+        }
+
+        .event-toolbar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .event-toolbar input,
+        .event-toolbar select {
+            padding: 11px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            background: white;
+            outline: none;
+            font-size: 13px;
+            min-width: 0;
+        }
+
+        .event-toolbar input {
+            flex: 1;
+        }
+
+        .event-list {
+            display: grid;
+            gap: 15px;
+        }
+
+        .event-card {
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            padding: 19px;
+            transition: transform .2s, box-shadow .2s;
+        }
+
+        .event-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow);
+        }
+
+        .event-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .event-top h3 {
+            font-size: 17px;
+            margin-bottom: 5px;
+        }
+
+        .event-location {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .status {
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .status.pending {
+            color: var(--warning);
+            background: #FEF3C7;
+        }
+
+        .status.approved {
+            color: var(--success);
+            background: #DCFCE7;
+        }
+
+        .status.completed {
+            color: #1D4ED8;
+            background: #DBEAFE;
+        }
+
+        .status.cancelled {
+            color: var(--danger);
+            background: #FEE2E2;
+        }
+
+        .event-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            border-top: 1px solid var(--border);
+            padding-top: 15px;
+        }
+
+        .detail-item {
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.7;
+        }
+
+        .detail-item strong {
+            display: block;
+            color: var(--text);
+            font-size: 13px;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 40px 15px;
+            background: #FFFCF8;
+            border: 1px dashed var(--border);
+            border-radius: 12px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .empty-icon {
+            font-size: 35px;
+            margin-bottom: 12px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: var(--muted);
+            font-size: 13px;
+            border-top: 1px solid var(--border);
+            margin-top: 45px;
+        }
+
+        @media(max-width: 950px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media(max-width: 600px) {
+            header {
+                padding: 15px 5%;
+            }
+
+            .menu-btn {
+                display: block;
+            }
+
+            nav {
+                display: none;
+                position: absolute;
+                top: 62px;
+                left: 0;
+                width: 100%;
+                background: white;
+                padding: 20px;
+                flex-direction: column;
+                align-items: flex-start;
+                border-bottom: 1px solid var(--border);
+            }
+
+            nav.show {
+                display: flex;
+            }
+
+            main {
+                padding: 28px 5%;
+            }
+
+            .page-heading {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .page-heading h1 {
+                font-size: 25px;
+            }
+
+            .stats {
+                gap: 10px;
+            }
+
+            .stat-card {
+                padding: 16px;
+            }
+
+            .stat-card h2 {
+                font-size: 23px;
+            }
+
+            .panel {
+                padding: 19px;
+            }
+
+            .event-toolbar {
+                flex-direction: column;
+            }
+
+            .event-toolbar input,
+            .event-toolbar select {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <a href="index.html" class="logo">event<span>kit.</span></a>
+
+    <button class="menu-btn" onclick="toggleMenu()">☰</button>
+
+    <nav id="navigation">
+        <a href="index.html">Home</a>
+        <a href="equipment.html">Equipment</a>
+        <a href="events.html" class="active">Events</a>
+        <a href="dashboard.html">Dashboard</a>
+    </nav>
+</header>
+
+<main>
+
+    <section class="page-heading">
+        <div>
+            <h1>Event Management</h1>
+            <p>Create events, manage schedules and organize your event requirements.</p>
+        </div>
+
+        <div class="heading-tag">EVENT PLANNER</div>
+    </section>
+
+    <section class="stats">
+
+        <div class="stat-card">
+            <div class="stat-icon">📅</div>
+            <p>Total Events</p>
+            <h2 id="totalEvents">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon">⏳</div>
+            <p>Pending Events</p>
+            <h2 id="pendingEvents">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon">✓</div>
+            <p>Approved Events</p>
+            <h2 id="approvedEvents">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon">🎉</div>
+            <p>Completed Events</p>
+            <h2 id="completedEvents">0</h2>
+        </div>
+
+    </section>
+
+    <section class="content-grid">
+
+        <div class="panel">
+
+            <div class="panel-heading">
+                <h2>Create New Event</h2>
+                <p>Enter the details to register an event.</p>
+            </div>
+
+            <form id="eventForm">
+
+                <div class="form-group">
+                    <label for="eventName">Event Name</label>
+                    <input type="text" id="eventName"
+                        placeholder="e.g. Annual College Fest" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="eventDate">Event Date</label>
+                    <input type="date" id="eventDate" required>
+                </div>
+
+                <div class="time-grid">
+
+                    <div class="form-group">
+                        <label for="startTime">Start Time</label>
+                        <input type="time" id="startTime" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="endTime">End Time</label>
+                        <input type="time" id="endTime" required>
+                    </div>
+
+                </div>
+
+                <div class="form-group">
+                    <label for="venue">Event Venue</label>
+                    <input type="text" id="venue"
+                        placeholder="Enter event location" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="budget">Estimated Budget (₹)</label>
+                    <input type="number" id="budget"
+                        placeholder="Enter budget" min="1" required>
+                </div>
+
+                <button type="submit" class="submit-btn">
+                    + Register Event
+                </button>
+
+            </form>
+
+        </div>
+
+        <div class="panel events-panel">
+
+            <div class="panel-heading">
+                <h2>Registered Events</h2>
+                <p>View and manage your event schedule.</p>
+            </div>
+
+            <div class="event-toolbar">
+
+                <input type="text" id="searchEvent"
+                    placeholder="Search events..." oninput="filterEvents()">
+
+                <select id="statusFilter" onchange="filterEvents()">
+                    <option value="all">All Status</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Completed">Completed</option>
+                    <option value="Cancelled">Cancelled</option>
+                </select>
+
+            </div>
+
+            <div class="event-list" id="eventList"></div>
+
+        </div>
+
+    </section>
+
+</main>
+
+<footer>
+    © 2026 EventKit | Smart Event Equipment Sharing and Allocation System
+</footer>
+
+<script>
+
+    // One consistent key is used by Events and Dashboard.
+    const STORAGE_KEY = "eventkit_events";
+
+    let events = [];
+
+    // Load previously saved events.
+    function loadEvents() {
+        try {
+            const savedEvents = localStorage.getItem(STORAGE_KEY);
+            const parsedEvents = savedEvents ? JSON.parse(savedEvents) : [];
+
+            events = Array.isArray(parsedEvents) ? parsedEvents : [];
+
+        } catch (error) {
+            console.error("Could not load events:", error);
+            events = [];
+        }
+    }
+
+    // Save events to browser storage.
+    function saveEvents() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+            return true;
+
+        } catch (error) {
+            console.error("Could not save events:", error);
+
+            alert("Unable to save event. Check your browser storage settings.");
+            return false;
+        }
+    }
+
+    function toggleMenu() {
+        document.getElementById("navigation").classList.toggle("show");
+    }
+
+    // Set today's date as the minimum event date.
+    const dateInput = document.getElementById("eventDate");
+
+    const today = new Date();
+
+    const localDate = new Date(
+        today.getTime() - today.getTimezoneOffset() * 60000
+    ).toISOString().split("T")[0];
+
+    dateInput.min = localDate;
+
+    // Register a new event.
+    document.getElementById("eventForm").addEventListener("submit", function(e) {
+
+        e.preventDefault();
+
+        const name = document.getElementById("eventName").value.trim();
+        const date = dateInput.value;
+        const start = document.getElementById("startTime").value;
+        const end = document.getElementById("endTime").value;
+        const venue = document.getElementById("venue").value.trim();
+        const budget = Number(document.getElementById("budget").value);
+
+        if (!name || !date || !start || !end || !venue) {
+            alert("Please complete all event details.");
+            return;
+        }
+
+        if (start >= end) {
+            alert("End time must be later than start time.");
+            return;
+        }
+
+        if (!Number.isFinite(budget) || budget <= 0) {
+            alert("Please enter a valid budget.");
+            return;
+        }
+
+        const newEvent = {
+            id: Date.now(),
+            name: name,
+            date: date,
+            start: start,
+            end: end,
+            venue: venue,
+            budget: budget,
+            status: "Pending"
+        };
+
+        events.push(newEvent);
+
+        // Save before clearing the form.
+        if (!saveEvents()) {
+            events.pop();
+            return;
+        }
+
+        renderEvents(events);
+        updateStats();
+
+        this.reset();
+        dateInput.min = localDate;
+
+        alert("Event registered and saved successfully!");
+
+    });
+
+    // Display event cards.
+    function renderEvents(items) {
+
+        const eventList = document.getElementById("eventList");
+
+        if (items.length === 0) {
+
+            eventList.innerHTML = `
+                <div class="empty">
+                    <div class="empty-icon">📋</div>
+                    <h3>No Events Registered</h3>
+                    <p>Create your first event using the form.</p>
+                </div>
+            `;
+
+            return;
+        }
+
+        eventList.innerHTML = items.map(event => `
+
+            <article class="event-card">
+
+                <div class="event-top">
+
+                    <div>
+                        <h3>${escapeHTML(event.name)}</h3>
+
+                        <p class="event-location">
+                            📍 ${escapeHTML(event.venue)}
+                        </p>
+                    </div>
+
+                    <span class="status ${escapeHTML(String(event.status).toLowerCase())}">
+                        ${escapeHTML(event.status)}
+                    </span>
+
+                </div>
+
+                <div class="event-details">
+
+                    <div class="detail-item">
+                        Event Date
+                        <strong>${formatDate(event.date)}</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        Event Time
+                        <strong>${formatTime(event.start)} - ${formatTime(event.end)}</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        Estimated Budget
+                        <strong>₹${Number(event.budget).toLocaleString("en-IN")}</strong>
+                    </div>
+
+                    <div class="detail-item">
+                        Event ID
+                        <strong>#${String(event.id).slice(-6)}</strong>
+                    </div>
+
+                </div>
+
+            </article>
+
+        `).join("");
+
+    }
+
+    // Update event statistics.
+    function updateStats() {
+
+        document.getElementById("totalEvents").textContent = events.length;
+
+        document.getElementById("pendingEvents").textContent =
+            events.filter(e => e.status === "Pending").length;
+
+        document.getElementById("approvedEvents").textContent =
+            events.filter(e => e.status === "Approved").length;
+
+        document.getElementById("completedEvents").textContent =
+            events.filter(e => e.status === "Completed").length;
+
+    }
+
+    // Search and filter events.
+    function filterEvents() {
+
+        const search = document.getElementById("searchEvent")
+            .value.toLowerCase().trim();
+
+        const status = document.getElementById("statusFilter").value;
+
+        const filtered = events.filter(event => {
+
+            const matchesSearch =
+                String(event.name).toLowerCase().includes(search) ||
+                String(event.venue).toLowerCase().includes(search);
+
+            const matchesStatus =
+                status === "all" || event.status === status;
+
+            return matchesSearch && matchesStatus;
+
+        });
+
+        renderEvents(filtered);
+
+    }
+
+    function formatDate(date) {
+
+        return new Date(date + "T00:00:00").toLocaleDateString("en-IN", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric"
+        });
+
+    }
+
+    function formatTime(time) {
+
+        const [hours, minutes] = time.split(":");
+
+        const date = new Date();
+
+        date.setHours(Number(hours), Number(minutes));
+
+        return date.toLocaleTimeString("en-IN", {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true
+        });
+
+    }
+
+    function escapeHTML(value) {
+
+        return String(value).replace(/[&<>"']/g, character => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        })[character]);
+
+    }
+
+    // Restore events whenever the page opens or refreshes.
+    loadEvents();
+    renderEvents(events);
+    updateStats();
+
+</script>
+
+</body>
+</html>

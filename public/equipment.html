@@ -1,0 +1,528 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Equipment Management | EventKit</title>
+
+    <style>
+        :root {
+            --background: #FFF9F2;
+            --primary: #C2410C;
+            --secondary: #EA580C;
+            --accent: #FED7AA;
+            --card: #FFFFFF;
+            --text: #292524;
+            --muted: #78716C;
+            --border: #F1E5D9;
+            --success: #15803D;
+            --danger: #DC2626;
+            --shadow: 0 4px 18px rgba(120, 53, 15, 0.07);
+            --radius: 14px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: var(--background);
+            color: var(--text);
+        }
+
+        header {
+            background: white;
+            padding: 17px 6%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        /* Same logo styling as the Home page */
+        .logo {
+            font-size: 29px;
+            font-weight: 800;
+            letter-spacing: -1.5px;
+            color: var(--text);
+            text-decoration: none;
+        }
+
+        .logo span {
+            color: var(--primary);
+        }
+
+        nav {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+        }
+
+        nav a {
+            text-decoration: none;
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        nav a.active,
+        nav a:hover {
+            color: var(--primary);
+        }
+
+        .menu-btn {
+            display: none;
+            border: none;
+            background: none;
+            font-size: 25px;
+            cursor: pointer;
+        }
+
+        main {
+            max-width: 1250px;
+            margin: auto;
+            padding: 38px 5%;
+        }
+
+        .heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 28px;
+        }
+
+        .heading h1 {
+            font-size: 30px;
+            margin-bottom: 8px;
+        }
+
+        .heading p {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .add-btn {
+            background: var(--primary);
+            color: white;
+            padding: 13px 19px;
+            border: none;
+            border-radius: 9px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .add-btn:hover {
+            background: var(--secondary);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 17px;
+            margin-bottom: 28px;
+        }
+
+        .stat-card {
+            background: var(--card);
+            padding: 22px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+        .stat-card p {
+            color: var(--muted);
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+
+        .stat-card h2 {
+            font-size: 27px;
+        }
+
+        .toolbar {
+            background: white;
+            padding: 17px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            display: flex;
+            gap: 12px;
+            margin-bottom: 22px;
+            flex-wrap: wrap;
+        }
+
+        .toolbar input,
+        .toolbar select {
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: white;
+            outline: none;
+            font-size: 14px;
+        }
+
+        .toolbar input {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .toolbar input:focus,
+        .toolbar select:focus {
+            border-color: var(--secondary);
+        }
+
+        .section-title {
+            font-size: 19px;
+            margin-bottom: 17px;
+        }
+
+        .equipment-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .equipment-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: transform .2s;
+        }
+
+        .equipment-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .equipment-icon {
+            height: 125px;
+            display: grid;
+            place-items: center;
+            background: #FFF0E3;
+            font-size: 55px;
+        }
+
+        .card-content {
+            padding: 19px;
+        }
+
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .card-top h3 {
+            font-size: 17px;
+        }
+
+        .category {
+            font-size: 11px;
+            color: var(--primary);
+            background: #FFF0E3;
+            padding: 6px 9px;
+            border-radius: 20px;
+        }
+
+        .details {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.9;
+        }
+
+        .card-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid var(--border);
+            margin-top: 14px;
+            padding-top: 14px;
+        }
+
+        .price {
+            color: var(--primary);
+            font-weight: 800;
+            font-size: 17px;
+        }
+
+        .availability {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--success);
+        }
+
+        .availability.low {
+            color: #B45309;
+        }
+
+        .empty {
+            grid-column: 1 / -1;
+            background: white;
+            padding: 45px;
+            text-align: center;
+            border-radius: var(--radius);
+            color: var(--muted);
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: var(--muted);
+            font-size: 13px;
+            border-top: 1px solid var(--border);
+            margin-top: 45px;
+        }
+
+        @media(max-width: 900px) {
+            .equipment-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media(max-width: 600px) {
+            header {
+                padding: 15px 5%;
+            }
+
+            .menu-btn {
+                display: block;
+            }
+
+            nav {
+                display: none;
+                position: absolute;
+                top: 62px;
+                left: 0;
+                width: 100%;
+                background: white;
+                padding: 20px;
+                flex-direction: column;
+                align-items: flex-start;
+                border-bottom: 1px solid var(--border);
+            }
+
+            nav.show {
+                display: flex;
+            }
+
+            main {
+                padding: 28px 5%;
+            }
+
+            .heading {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .heading h1 {
+                font-size: 25px;
+            }
+
+            .stats {
+                gap: 10px;
+            }
+
+            .stat-card {
+                padding: 16px;
+            }
+
+            .stat-card h2 {
+                font-size: 23px;
+            }
+
+            .equipment-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .toolbar {
+                flex-direction: column;
+            }
+
+            .toolbar input,
+            .toolbar select {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <a href="index.html" class="logo">event<span>kit.</span></a>
+
+    <button class="menu-btn" onclick="toggleMenu()">☰</button>
+
+    <nav id="navigation">
+        <a href="index.html">Home</a>
+        <a href="equipment.html" class="active">Equipment</a>
+        <a href="events.html">Events</a>
+        <a href="dashboard.html">Dashboard</a>
+    </nav>
+</header>
+
+<main>
+
+    <section class="heading">
+        <div>
+            <h1>Equipment Management</h1>
+            <p>Manage, monitor and organize your event equipment inventory.</p>
+        </div>
+
+        <button class="add-btn" onclick="alert('Equipment registration will be connected to the database soon.')">
+            + Add Equipment
+        </button>
+    </section>
+
+    <section class="stats">
+        <div class="stat-card">
+            <p>Total Equipment Types</p>
+            <h2 id="totalTypes">8</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Total Units</p>
+            <h2 id="totalUnits">265</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Available Units</p>
+            <h2 id="availableUnits">211</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Equipment Categories</p>
+            <h2>4</h2>
+        </div>
+    </section>
+
+    <section class="toolbar">
+        <input
+            type="text"
+            id="searchInput"
+            placeholder="Search equipment..."
+            oninput="filterEquipment()"
+        >
+
+        <select id="categoryFilter" onchange="filterEquipment()">
+            <option value="all">All Categories</option>
+            <option value="Furniture">Furniture</option>
+            <option value="Audio">Audio</option>
+            <option value="Visual">Visual</option>
+            <option value="Lighting">Lighting</option>
+        </select>
+
+        <select id="sortFilter" onchange="filterEquipment()">
+            <option value="default">Sort By</option>
+            <option value="low">Price: Low to High</option>
+            <option value="high">Price: High to Low</option>
+            <option value="quantity">Availability</option>
+        </select>
+    </section>
+
+    <h2 class="section-title">Available Equipment</h2>
+
+    <section class="equipment-grid" id="equipmentGrid"></section>
+
+</main>
+
+<footer>
+    © 2026 EventKit | Smart Event Equipment Sharing and Allocation System
+</footer>
+
+<script>
+    const equipment = [
+        { name: "Plastic Chairs", category: "Furniture", icon: "🪑", total: 100, available: 80, price: 10 },
+        { name: "Folding Tables", category: "Furniture", icon: "🪵", total: 30, available: 24, price: 80 },
+        { name: "Wireless Microphones", category: "Audio", icon: "🎤", total: 20, available: 15, price: 150 },
+        { name: "Sound Speakers", category: "Audio", icon: "🔊", total: 15, available: 10, price: 300 },
+        { name: "Projectors", category: "Visual", icon: "📽️", total: 10, available: 8, price: 500 },
+        { name: "LED Screens", category: "Visual", icon: "📺", total: 8, available: 6, price: 800 },
+        { name: "Stage Lights", category: "Lighting", icon: "💡", total: 32, available: 26, price: 200 },
+        { name: "Spotlights", category: "Lighting", icon: "🔦", total: 50, available: 42, price: 120 }
+    ];
+
+    function renderEquipment(items) {
+        const grid = document.getElementById("equipmentGrid");
+
+        if (items.length === 0) {
+            grid.innerHTML = '<div class="empty">No matching equipment found.</div>';
+            return;
+        }
+
+        grid.innerHTML = items.map(item => `
+            <article class="equipment-card">
+                <div class="equipment-icon">${item.icon}</div>
+
+                <div class="card-content">
+                    <div class="card-top">
+                        <h3>${item.name}</h3>
+                        <span class="category">${item.category}</span>
+                    </div>
+
+                    <div class="details">
+                        Total Units: ${item.total}<br>
+                        Available: ${item.available}<br>
+                        Currently Allocated: ${item.total - item.available}
+                    </div>
+
+                    <div class="card-bottom">
+                        <span class="price">₹${item.price}<small>/unit</small></span>
+                        <span class="availability ${item.available <= 8 ? 'low' : ''}">
+                            ${item.available <= 8 ? 'Limited stock' : 'Available'}
+                        </span>
+                    </div>
+                </div>
+            </article>
+        `).join("");
+    }
+
+    function filterEquipment() {
+        const search = document.getElementById("searchInput").value.toLowerCase();
+        const category = document.getElementById("categoryFilter").value;
+        const sort = document.getElementById("sortFilter").value;
+
+        let filtered = equipment.filter(item =>
+            item.name.toLowerCase().includes(search) &&
+            (category === "all" || item.category === category)
+        );
+
+        if (sort === "low") {
+            filtered.sort((a, b) => a.price - b.price);
+        }
+
+        if (sort === "high") {
+            filtered.sort((a, b) => b.price - a.price);
+        }
+
+        if (sort === "quantity") {
+            filtered.sort((a, b) => b.available - a.available);
+        }
+
+        renderEquipment(filtered);
+    }
+
+    function toggleMenu() {
+        document.getElementById("navigation").classList.toggle("show");
+    }
+
+    renderEquipment(equipment);
+</script>
+
+</body>
+</html>

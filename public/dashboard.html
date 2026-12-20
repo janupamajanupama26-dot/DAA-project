@@ -1,0 +1,888 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | EventKit</title>
+
+    <style>
+        :root {
+            --background: #FFF9F2;
+            --primary: #C2410C;
+            --secondary: #EA580C;
+            --accent: #FED7AA;
+            --card: #FFFFFF;
+            --text: #292524;
+            --muted: #78716C;
+            --border: #F1E5D9;
+            --success: #15803D;
+            --warning: #B45309;
+            --danger: #DC2626;
+            --shadow: 0 8px 28px rgba(120, 53, 15, 0.08);
+            --radius: 18px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: var(--background);
+            color: var(--text);
+        }
+
+        header {
+            background: white;
+            padding: 17px 6%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .logo {
+            font-size: 29px;
+            font-weight: 800;
+            letter-spacing: -1.5px;
+            color: var(--text);
+            text-decoration: none;
+        }
+
+        .logo span {
+            color: var(--primary);
+        }
+
+        nav {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+        }
+
+        nav a {
+            text-decoration: none;
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        nav a.active,
+        nav a:hover {
+            color: var(--primary);
+        }
+
+        .menu-btn {
+            display: none;
+            border: none;
+            background: none;
+            font-size: 25px;
+            cursor: pointer;
+        }
+
+        main {
+            max-width: 1300px;
+            margin: auto;
+            padding: 38px 5%;
+        }
+
+        .welcome {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .welcome h1 {
+            font-size: 30px;
+            margin-bottom: 8px;
+        }
+
+        .welcome p {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .date-label {
+            background: white;
+            border: 1px solid var(--border);
+            padding: 11px 16px;
+            border-radius: 10px;
+            color: var(--muted);
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 28px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 23px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+        .stat-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+
+        .stat-icon {
+            width: 43px;
+            height: 43px;
+            display: grid;
+            place-items: center;
+            background: #FFF0E3;
+            border-radius: 12px;
+            font-size: 21px;
+        }
+
+        .stat-label {
+            color: var(--muted);
+            font-size: 13px;
+            margin-bottom: 7px;
+        }
+
+        .stat-card h2 {
+            font-size: 28px;
+        }
+
+        .stat-note {
+            color: var(--success);
+            font-size: 11px;
+            margin-top: 8px;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1.3fr 1fr;
+            gap: 22px;
+            margin-bottom: 24px;
+        }
+
+        .panel {
+            background: white;
+            padding: 24px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+        .panel-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 23px;
+        }
+
+        .panel-heading h2 {
+            font-size: 19px;
+        }
+
+        .panel-heading a {
+            color: var(--primary);
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .panel-heading p {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .status-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .status-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .dot.pending { background: #F59E0B; }
+        .dot.approved { background: #16A34A; }
+        .dot.completed { background: #3B82F6; }
+        .dot.cancelled { background: #DC2626; }
+
+        .status-count {
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        .progress-section {
+            margin-bottom: 21px;
+        }
+
+        .progress-top {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 9px;
+            font-size: 13px;
+        }
+
+        .progress-top span:last-child {
+            color: var(--muted);
+        }
+
+        .progress-track {
+            height: 9px;
+            background: #F5EDE5;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            border-radius: 20px;
+        }
+
+        .budget-card {
+            background: #FFF7ED;
+            padding: 19px;
+            border-radius: 13px;
+            margin-top: 20px;
+        }
+
+        .budget-card p {
+            color: var(--muted);
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+
+        .budget-card h2 {
+            font-size: 26px;
+            color: var(--primary);
+        }
+
+        .algorithm-list {
+            display: grid;
+            gap: 14px;
+        }
+
+        .algorithm-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 15px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+        .algorithm-info h3 {
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .algorithm-info p {
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .algorithm-status {
+            background: #FFF0E3;
+            color: var(--primary);
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .activity-list {
+            display: grid;
+            gap: 17px;
+        }
+
+        .activity-item {
+            display: flex;
+            gap: 13px;
+            align-items: flex-start;
+        }
+
+        .activity-icon {
+            width: 38px;
+            height: 38px;
+            display: grid;
+            place-items: center;
+            background: #FFF0E3;
+            border-radius: 10px;
+            flex-shrink: 0;
+        }
+
+        .activity-info h3 {
+            font-size: 13px;
+            margin-bottom: 5px;
+        }
+
+        .activity-info p {
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+
+        .action-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 19px;
+            text-decoration: none;
+            color: var(--text);
+            transition: transform .2s;
+        }
+
+        .action-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--accent);
+        }
+
+        .action-card span {
+            font-size: 24px;
+        }
+
+        .action-card h3 {
+            font-size: 14px;
+            margin: 12px 0 5px;
+        }
+
+        .action-card p {
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .section-title {
+            font-size: 19px;
+            margin: 28px 0 16px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: var(--muted);
+            font-size: 13px;
+            border-top: 1px solid var(--border);
+            margin-top: 45px;
+        }
+
+        @media(max-width: 950px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media(max-width: 600px) {
+            header {
+                padding: 15px 5%;
+            }
+
+            .menu-btn {
+                display: block;
+            }
+
+            nav {
+                display: none;
+                position: absolute;
+                top: 62px;
+                left: 0;
+                width: 100%;
+                background: white;
+                padding: 20px;
+                flex-direction: column;
+                align-items: flex-start;
+                border-bottom: 1px solid var(--border);
+            }
+
+            nav.show {
+                display: flex;
+            }
+
+            main {
+                padding: 28px 5%;
+            }
+
+            .welcome {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .welcome h1 {
+                font-size: 25px;
+            }
+
+            .stats-grid {
+                gap: 10px;
+            }
+
+            .stat-card {
+                padding: 16px;
+            }
+
+            .stat-card h2 {
+                font-size: 23px;
+            }
+
+            .panel {
+                padding: 18px;
+            }
+
+            .quick-actions {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <a href="index.html" class="logo">event<span>kit.</span></a>
+
+    <button class="menu-btn" onclick="toggleMenu()">☰</button>
+
+    <nav id="navigation">
+        <a href="index.html">Home</a>
+        <a href="equipment.html">Equipment</a>
+        <a href="events.html">Events</a>
+        <a href="dashboard.html" class="active">Dashboard</a>
+    </nav>
+</header>
+
+<main>
+
+    <section class="welcome">
+        <div>
+            <h1>Dashboard Overview</h1>
+            <p>Monitor events, equipment inventory and smart allocation activities.</p>
+        </div>
+
+        <div class="date-label" id="currentDate"></div>
+    </section>
+
+    <section class="stats-grid">
+
+        <div class="stat-card">
+            <div class="stat-top">
+                <div class="stat-icon">📅</div>
+            </div>
+            <p class="stat-label">Total Events</p>
+            <h2 id="totalEvents">0</h2>
+            <p class="stat-note">Registered events</p>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-top">
+                <div class="stat-icon">📦</div>
+            </div>
+            <p class="stat-label">Equipment Types</p>
+            <h2 id="totalEquipment">8</h2>
+            <p class="stat-note">Inventory categories</p>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-top">
+                <div class="stat-icon">✓</div>
+            </div>
+            <p class="stat-label">Available Units</p>
+            <h2 id="availableUnits">211</h2>
+            <p class="stat-note">Ready for allocation</p>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-top">
+                <div class="stat-icon">⚙️</div>
+            </div>
+            <p class="stat-label">Allocated Units</p>
+            <h2 id="allocatedUnits">54</h2>
+            <p class="stat-note">Currently allocated (demo)</p>
+        </div>
+
+    </section>
+
+    <section class="dashboard-grid">
+
+        <div class="panel">
+
+            <div class="panel-heading">
+                <div>
+                    <h2>Event Overview</h2>
+                    <p>Distribution of registered events by status.</p>
+                </div>
+
+                <a href="events.html">Manage Events →</a>
+            </div>
+
+            <div class="status-row">
+                <div class="status-info">
+                    <span class="dot pending"></span>
+                    Pending
+                </div>
+                <span class="status-count" id="pendingCount">0</span>
+            </div>
+
+            <div class="status-row">
+                <div class="status-info">
+                    <span class="dot approved"></span>
+                    Approved
+                </div>
+                <span class="status-count" id="approvedCount">0</span>
+            </div>
+
+            <div class="status-row">
+                <div class="status-info">
+                    <span class="dot completed"></span>
+                    Completed
+                </div>
+                <span class="status-count" id="completedCount">0</span>
+            </div>
+
+            <div class="status-row">
+                <div class="status-info">
+                    <span class="dot cancelled"></span>
+                    Cancelled
+                </div>
+                <span class="status-count" id="cancelledCount">0</span>
+            </div>
+
+            <div class="budget-card">
+                <p>Total Registered Event Budget</p>
+                <h2 id="totalBudget">₹0</h2>
+            </div>
+
+        </div>
+
+        <div class="panel">
+
+            <div class="panel-heading">
+                <div>
+                    <h2>Equipment Availability</h2>
+                    <p>Current sample inventory distribution.</p>
+                </div>
+
+                <a href="equipment.html">View Inventory →</a>
+            </div>
+
+            <div class="progress-section">
+                <div class="progress-top">
+                    <span>Furniture</span>
+                    <span>104 / 130</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" style="width:80%"></div>
+                </div>
+            </div>
+
+            <div class="progress-section">
+                <div class="progress-top">
+                    <span>Audio</span>
+                    <span>25 / 35</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" style="width:71.4%"></div>
+                </div>
+            </div>
+
+            <div class="progress-section">
+                <div class="progress-top">
+                    <span>Visual</span>
+                    <span>14 / 18</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" style="width:77.8%"></div>
+                </div>
+            </div>
+
+            <div class="progress-section">
+                <div class="progress-top">
+                    <span>Lighting</span>
+                    <span>68 / 82</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" style="width:82.9%"></div>
+                </div>
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="panel">
+
+        <div class="panel-heading">
+            <div>
+                <h2>DAA Algorithm Overview</h2>
+                <p>Core algorithms planned for intelligent equipment allocation.</p>
+            </div>
+        </div>
+
+        <div class="algorithm-list">
+
+            <div class="algorithm-item">
+                <div class="algorithm-info">
+                    <h3>Merge Sort</h3>
+                    <p>Sorts equipment based on cost, quantity and availability.</p>
+                </div>
+                <span class="algorithm-status">O(n log n)</span>
+            </div>
+
+            <div class="algorithm-item">
+                <div class="algorithm-info">
+                    <h3>Greedy Interval Scheduling</h3>
+                    <p>Helps select compatible event booking intervals.</p>
+                </div>
+                <span class="algorithm-status">O(n log n)</span>
+            </div>
+
+            <div class="algorithm-item">
+                <div class="algorithm-info">
+                    <h3>0/1 Knapsack Dynamic Programming</h3>
+                    <p>Optimizes equipment selection within a budget.</p>
+                </div>
+                <span class="algorithm-status">O(nB)</span>
+            </div>
+
+            <div class="algorithm-item">
+                <div class="algorithm-info">
+                    <h3>Backtracking</h3>
+                    <p>Searches for valid equipment assignment combinations.</p>
+                </div>
+                <span class="algorithm-status">Exponential worst case</span>
+            </div>
+
+        </div>
+
+    </section>
+
+    <h2 class="section-title">Recent Activity</h2>
+
+    <section class="panel">
+
+        <div class="activity-list" id="activityList">
+
+            <div class="activity-item">
+                <div class="activity-icon">🚀</div>
+                <div class="activity-info">
+                    <h3>Welcome to EventKit</h3>
+                    <p>Your event management dashboard is ready.</p>
+                </div>
+            </div>
+
+            <div class="activity-item">
+                <div class="activity-icon">📦</div>
+                <div class="activity-info">
+                    <h3>Equipment inventory initialized</h3>
+                    <p>Sample equipment records are available for demonstration.</p>
+                </div>
+            </div>
+
+        </div>
+
+    </section>
+
+    <h2 class="section-title">Quick Actions</h2>
+
+    <section class="quick-actions">
+
+        <a href="events.html" class="action-card">
+            <span>📅</span>
+            <h3>Create an Event</h3>
+            <p>Register and manage event schedules.</p>
+        </a>
+
+        <a href="equipment.html" class="action-card">
+            <span>📦</span>
+            <h3>Manage Equipment</h3>
+            <p>View equipment and available inventory.</p>
+        </a>
+
+        <a href="events.html" class="action-card">
+            <span>⚙️</span>
+            <h3>Smart Allocation</h3>
+            <p>Proceed to event management before allocation.</p>
+        </a>
+
+    </section>
+
+</main>
+
+<footer>
+    © 2026 EventKit | Smart Event Equipment Sharing and Allocation System
+</footer>
+
+<script>
+
+    function toggleMenu() {
+        document.getElementById("navigation").classList.toggle("show");
+    }
+
+    // Display current date
+    document.getElementById("currentDate").textContent =
+        new Date().toLocaleDateString("en-IN", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric"
+        });
+
+    // Sample equipment inventory
+    const equipment = [
+        { total: 100, available: 80 },
+        { total: 30, available: 24 },
+        { total: 20, available: 15 },
+        { total: 15, available: 10 },
+        { total: 10, available: 8 },
+        { total: 8, available: 6 },
+        { total: 32, available: 26 },
+        { total: 50, available: 42 }
+    ];
+
+    const totalUnits = equipment.reduce(
+        (sum, item) => sum + item.total, 0
+    );
+
+    const availableUnits = equipment.reduce(
+        (sum, item) => sum + item.available, 0
+    );
+
+    document.getElementById("totalEquipment").textContent =
+        equipment.length;
+
+    document.getElementById("availableUnits").textContent =
+        availableUnits;
+
+    document.getElementById("allocatedUnits").textContent =
+        totalUnits - availableUnits;
+
+    // Read persistent event data from the Events page
+    function loadSavedEvents() {
+        try {
+            const storedEvents = localStorage.getItem("eventkit_events");
+
+            if (!storedEvents) {
+                return [];
+            }
+
+            const parsedEvents = JSON.parse(storedEvents);
+
+            return Array.isArray(parsedEvents) ? parsedEvents : [];
+
+        } catch (error) {
+            console.error("Unable to read saved events:", error);
+            return [];
+        }
+    }
+
+    const savedEvents = loadSavedEvents();
+
+    // Total events
+    document.getElementById("totalEvents").textContent =
+        savedEvents.length;
+
+    // Event status counts
+    document.getElementById("pendingCount").textContent =
+        savedEvents.filter(event => event.status === "Pending").length;
+
+    document.getElementById("approvedCount").textContent =
+        savedEvents.filter(event => event.status === "Approved").length;
+
+    document.getElementById("completedCount").textContent =
+        savedEvents.filter(event => event.status === "Completed").length;
+
+    document.getElementById("cancelledCount").textContent =
+        savedEvents.filter(event => event.status === "Cancelled").length;
+
+    // Calculate total event budget
+    const totalBudget = savedEvents.reduce(
+        (sum, event) => sum + (Number(event.budget) || 0),
+        0
+    );
+
+    document.getElementById("totalBudget").textContent =
+        "₹" + totalBudget.toLocaleString("en-IN");
+
+    // Escape HTML to prevent user-entered text from becoming HTML
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, character => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        })[character]);
+    }
+
+    // Display the five most recent events
+    const activityList = document.getElementById("activityList");
+
+    if (savedEvents.length > 0) {
+
+        const recentEvents = savedEvents.slice(-5).reverse();
+
+        activityList.innerHTML = recentEvents.map(event => `
+            <div class="activity-item">
+                <div class="activity-icon">📅</div>
+
+                <div class="activity-info">
+                    <h3>${escapeHTML(event.name)}</h3>
+                    <p>
+                        ${escapeHTML(event.venue)}
+                        | ${escapeHTML(event.status)}
+                    </p>
+                </div>
+            </div>
+        `).join("");
+
+    } else {
+
+        activityList.innerHTML = `
+            <div class="activity-item">
+                <div class="activity-icon">📅</div>
+                <div class="activity-info">
+                    <h3>No events registered yet</h3>
+                    <p>Create your first event to see it here.</p>
+                </div>
+            </div>
+        `;
+
+    }
+
+</script>
+
+</body>
+</html>
