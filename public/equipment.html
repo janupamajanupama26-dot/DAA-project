@@ -122,8 +122,6 @@
             background: var(--secondary);
         }
 
-        /* Inline Add Equipment Form */
-
         .add-form-section {
             display: none;
             background: white;
@@ -339,6 +337,7 @@
 
         .card-top h3 {
             font-size: 17px;
+            overflow-wrap: anywhere;
         }
 
         .category {
@@ -347,6 +346,7 @@
             background: #FFF0E3;
             padding: 6px 9px;
             border-radius: 20px;
+            white-space: nowrap;
         }
 
         .details {
@@ -362,6 +362,7 @@
             border-top: 1px solid var(--border);
             margin-top: 14px;
             padding-top: 14px;
+            gap: 10px;
         }
 
         .price {
@@ -378,6 +379,49 @@
 
         .availability.low {
             color: #B45309;
+        }
+
+        .condition {
+            font-weight: 700;
+        }
+
+        .condition.damaged {
+            color: var(--danger);
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 9px;
+            margin-top: 16px;
+        }
+
+        .edit-btn,
+        .delete-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .edit-btn {
+            background: #FFF0E3;
+            color: var(--primary);
+        }
+
+        .edit-btn:hover {
+            background: var(--accent);
+        }
+
+        .delete-btn {
+            background: #FEE2E2;
+            color: var(--danger);
+        }
+
+        .delete-btn:hover {
+            background: #FECACA;
         }
 
         .empty {
@@ -518,7 +562,7 @@
 <header>
     <a href="index.html" class="logo">event<span>kit.</span></a>
 
-    <button class="menu-btn" onclick="toggleMenu()">☰</button>
+    <button class="menu-btn" onclick="toggleMenu()" aria-label="Toggle navigation">☰</button>
 
     <nav id="navigation">
         <a href="index.html">Home</a>
@@ -533,83 +577,82 @@
     <section class="heading">
         <div>
             <h1>Equipment Management</h1>
-            <p>Manage, monitor and organize your event equipment inventory.</p>
+            <p>Manage your event equipment inventory in one place.</p>
         </div>
 
-        <button class="add-btn" id="addEquipmentBtn" onclick="toggleEquipmentForm()">
+        <button class="add-btn" onclick="toggleEquipmentForm()">
             + Add Equipment
         </button>
     </section>
 
-    <div id="messageBox" class="message"></div>
+    <div id="message" class="message"></div>
 
-    <!-- Inline Add Equipment Form -->
-
-    <section class="add-form-section" id="addEquipmentSection">
+    <section class="add-form-section" id="addFormSection">
 
         <div class="form-heading">
             <div>
-                <h2>Add New Equipment</h2>
-                <p>Enter the details of the equipment you want to add.</p>
+                <h2 id="formTitle">Add New Equipment</h2>
+                <p id="formDescription">Enter the details of your equipment.</p>
             </div>
-            <button type="button" class="form-close" onclick="closeEquipmentForm()">
-                ✕ Close
+
+            <button class="form-close" type="button" onclick="closeEquipmentForm()">
+                Close ✕
             </button>
         </div>
 
         <form id="equipmentForm">
 
+            <input type="hidden" id="equipmentId">
+
             <div class="form-grid">
 
                 <div class="form-group">
-                    <label for="equipmentName">Equipment Name *</label>
+                    <label for="equipmentName">Equipment Name</label>
                     <input
                         type="text"
                         id="equipmentName"
-                        placeholder="e.g. Extension Cables"
                         maxlength="100"
+                        placeholder="Example: Projector"
                         required
                     >
                 </div>
 
                 <div class="form-group">
-                    <label for="equipmentCategory">Category *</label>
-                    <select id="equipmentCategory" required>
-                        <option value="">Select Category</option>
-                        <option value="Furniture">Furniture</option>
-                        <option value="Audio">Audio</option>
-                        <option value="Visual">Visual</option>
-                        <option value="Lighting">Lighting</option>
-                    </select>
+                    <label for="category">Category</label>
+                    <input
+                        type="text"
+                        id="category"
+                        placeholder="Example: Audio Visual"
+                    >
                 </div>
 
                 <div class="form-group">
-                    <label for="equipmentQuantity">Total Quantity *</label>
+                    <label for="totalQuantity">Total Quantity</label>
                     <input
                         type="number"
-                        id="equipmentQuantity"
+                        id="totalQuantity"
                         min="1"
                         step="1"
-                        placeholder="e.g. 20"
+                        placeholder="Enter quantity"
                         required
                     >
                 </div>
 
                 <div class="form-group">
-                    <label for="equipmentPrice">Rental Cost per Unit (₹) *</label>
+                    <label for="rentalCost">Rental Cost (₹ per unit)</label>
                     <input
                         type="number"
-                        id="equipmentPrice"
+                        id="rentalCost"
                         min="0"
                         step="0.01"
-                        placeholder="e.g. 50"
+                        placeholder="Enter rental cost"
                         required
                     >
                 </div>
 
                 <div class="form-group">
-                    <label for="equipmentCondition">Condition *</label>
-                    <select id="equipmentCondition" required>
+                    <label for="conditionStatus">Equipment Condition</label>
+                    <select id="conditionStatus" required>
                         <option value="Good">Good</option>
                         <option value="Fair">Fair</option>
                         <option value="Damaged">Damaged</option>
@@ -619,7 +662,6 @@
             </div>
 
             <div class="form-actions">
-
                 <button
                     type="button"
                     class="cancel-btn"
@@ -628,23 +670,23 @@
                     Cancel
                 </button>
 
-                <button type="submit" class="save-btn" id="saveEquipmentBtn">
+                <button type="submit" class="save-btn" id="saveButton">
                     Save Equipment
                 </button>
-
             </div>
 
         </form>
     </section>
 
     <section class="stats">
+
         <div class="stat-card">
             <p>Total Equipment Types</p>
             <h2 id="totalTypes">0</h2>
         </div>
 
         <div class="stat-card">
-            <p>Total Units</p>
+            <p>Total Equipment Units</p>
             <h2 id="totalUnits">0</h2>
         </div>
 
@@ -654,45 +696,52 @@
         </div>
 
         <div class="stat-card">
-            <p>Equipment Categories</p>
-            <h2 id="totalCategories">0</h2>
+            <p>Damaged Equipment Types</p>
+            <h2 id="damagedTypes">0</h2>
         </div>
+
     </section>
 
     <section class="toolbar">
+
         <input
-            type="text"
+            type="search"
             id="searchInput"
-            placeholder="Search equipment..."
-            oninput="filterEquipment()"
+            placeholder="Search equipment by name..."
         >
 
-        <select id="categoryFilter" onchange="filterEquipment()">
-            <option value="all">All Categories</option>
-            <option value="Furniture">Furniture</option>
-            <option value="Audio">Audio</option>
-            <option value="Visual">Visual</option>
-            <option value="Lighting">Lighting</option>
+        <select id="categoryFilter">
+            <option value="">All Categories</option>
         </select>
 
-        <select id="sortFilter" onchange="filterEquipment()">
-            <option value="default">Sort By</option>
-            <option value="low">Price: Low to High</option>
-            <option value="high">Price: High to Low</option>
-            <option value="quantity">Availability</option>
+        <select id="conditionFilter">
+            <option value="">All Conditions</option>
+            <option value="Good">Good</option>
+            <option value="Fair">Fair</option>
+            <option value="Damaged">Damaged</option>
         </select>
+
+        <select id="sortFilter">
+            <option value="newest">Recently Added</option>
+            <option value="name">Name: A to Z</option>
+            <option value="priceLow">Rental Cost: Low to High</option>
+            <option value="priceHigh">Rental Cost: High to Low</option>
+            <option value="quantity">Highest Quantity</option>
+        </select>
+
     </section>
 
-    <h2 class="section-title">Available Equipment</h2>
-
-    <section class="equipment-grid" id="equipmentGrid">
-        <div class="empty">Loading equipment from database...</div>
+    <section>
+        <h2 class="section-title">Available Equipment</h2>
+        <div class="equipment-grid" id="equipmentGrid">
+            <div class="empty">Loading equipment...</div>
+        </div>
     </section>
 
 </main>
 
 <footer>
-    © 2026 EventKit | Smart Event Equipment Sharing and Allocation System
+    © 2026 EventKit. Smart Event Equipment Sharing and Allocation System.
 </footer>
 
 <script>
@@ -701,63 +750,63 @@
     let equipment = [];
 
     const equipmentIcons = {
-        "Plastic Chairs": "🪑",
-        "Folding Tables": "🪵",
-        "Wireless Microphones": "🎤",
-        "Sound Speakers": "🔊",
-        "Projectors": "📽️",
-        "LED Screens": "📺",
-        "Stage Lights": "💡",
-        "Spotlights": "🔦"
+        "Audio": "🔊",
+        "Audio Visual": "📽️",
+        "Lighting": "💡",
+        "Furniture": "🪑",
+        "Electronics": "💻",
+        "Decoration": "🎨",
+        "Photography": "📷",
+        "Cables": "🔌",
+        "default": "📦"
     };
 
-    function getIcon(name, category) {
-        if (equipmentIcons[name]) {
-            return equipmentIcons[name];
-        }
+    function getIcon(category) {
+        if (!category) return equipmentIcons.default;
 
-        const icons = {
-            Furniture: "🪑",
-            Audio: "🔊",
-            Visual: "📺",
-            Lighting: "💡"
-        };
+        const match = Object.keys(equipmentIcons).find(key =>
+            key !== "default" &&
+            category.toLowerCase().includes(key.toLowerCase())
+        );
 
-        return icons[category] || "📦";
-    }
-
-    function showMessage(message, type) {
-        const box = document.getElementById("messageBox");
-
-        box.textContent = message;
-        box.className = "message " + type;
-
-        window.scrollTo({
-            top: 0,
-            behavior: "smooth"
-        });
-
-        setTimeout(() => {
-            box.className = "message";
-        }, 4000);
+        return match ? equipmentIcons[match] : equipmentIcons.default;
     }
 
     function escapeHTML(value) {
-        return String(value ?? "").replace(/[&<>"']/g, char => ({
+        return String(value ?? "").replace(/[&<>"']/g, character => ({
             "&": "&amp;",
             "<": "&lt;",
             ">": "&gt;",
             '"': "&quot;",
             "'": "&#039;"
-        })[char]);
+        })[character]);
+    }
+
+    function showMessage(message, type) {
+        const element = document.getElementById("message");
+
+        element.textContent = message;
+        element.className = "message " + type;
+
+        element.scrollIntoView({
+            behavior: "smooth",
+            block: "nearest"
+        });
+
+        window.clearTimeout(showMessage.timeout);
+
+        showMessage.timeout = window.setTimeout(() => {
+            element.className = "message";
+            element.textContent = "";
+        }, 5000);
     }
 
     async function loadEquipment() {
         const grid = document.getElementById("equipmentGrid");
 
-        grid.innerHTML = '<div class="empty">Loading equipment from database...</div>';
-
         try {
+            grid.innerHTML = '<div class="empty">Loading equipment...</div>';
+
             const response = await fetch(API_URL);
             const data = await response.json();
 
@@ -765,27 +814,18 @@
                 throw new Error(data.message || "Unable to load equipment.");
             }
 
-            equipment = data.equipment.map(item => ({
-                id: item.equipment_id,
-                name: item.equipment_name,
-                category: item.category || "Other",
-                icon: getIcon(item.equipment_name, item.category),
-                total: Number(item.total_quantity),
-                available: Number(item.available_quantity),
-                price: Number(item.rental_cost),
-                condition: item.condition_status
-            }));
+            equipment = data.equipment || [];
 
             updateStats();
-            filterEquipment();
+            updateCategoryFilter();
+            renderEquipment();
 
         } catch (error) {
             console.error("Equipment loading error:", error);
 
             grid.innerHTML = `
                 <div class="empty">
-                    Unable to load equipment from the database.<br>
-                    Please check your server connection and refresh.
+                    Unable to load equipment. Please refresh the page.
                 </div>
             `;
 
@@ -797,211 +837,385 @@
         const totalTypes = equipment.length;
 
         const totalUnits = equipment.reduce(
-            (sum, item) => sum + item.total, 0
+            (sum, item) => sum + Number(item.total_quantity || 0),
+            0
         );
 
         const availableUnits = equipment.reduce(
-            (sum, item) => sum + item.available, 0
+            (sum, item) => sum + Number(item.available_quantity || 0),
+            0
         );
 
-        const categories = new Set(
-            equipment.map(item => item.category)
-        );
+        const damagedTypes = equipment.filter(
+            item => item.condition_status === "Damaged"
+        ).length;
 
         document.getElementById("totalTypes").textContent = totalTypes;
         document.getElementById("totalUnits").textContent = totalUnits;
         document.getElementById("availableUnits").textContent = availableUnits;
-        document.getElementById("totalCategories").textContent = categories.size;
+        document.getElementById("damagedTypes").textContent = damagedTypes;
     }
 
-    function renderEquipment(items) {
+    function updateCategoryFilter() {
+        const filter = document.getElementById("categoryFilter");
+        const selected = filter.value;
+
+        const categories = [
+            ...new Set(
+                equipment
+                    .map(item => item.category)
+                    .filter(Boolean)
+            )
+        ].sort();
+
+        filter.innerHTML = '<option value="">All Categories</option>';
+
+        categories.forEach(category => {
+            const option = document.createElement("option");
+            option.value = category;
+            option.textContent = category;
+            filter.appendChild(option);
+        });
+
+        if (categories.includes(selected)) {
+            filter.value = selected;
+        }
+    }
+
+    function renderEquipment() {
         const grid = document.getElementById("equipmentGrid");
 
-        if (items.length === 0) {
+        const search = document.getElementById("searchInput")
+            .value.trim().toLowerCase();
+
+        const category = document.getElementById("categoryFilter").value;
+        const condition = document.getElementById("conditionFilter").value;
+        const sort = document.getElementById("sortFilter").value;
+
+        let filtered = equipment.filter(item => {
+            const matchesSearch = String(item.equipment_name || "")
+                .toLowerCase()
+                .includes(search);
+
+            const matchesCategory =
+                !category || item.category === category;
+
+            const matchesCondition =
+                !condition || item.condition_status === condition;
+
+            return matchesSearch && matchesCategory && matchesCondition;
+        });
+
+        if (sort === "name") {
+            filtered.sort((a, b) =>
+                String(a.equipment_name).localeCompare(String(b.equipment_name))
+            );
+        } else if (sort === "priceLow") {
+            filtered.sort((a, b) =>
+                Number(a.rental_cost) - Number(b.rental_cost)
+            );
+        } else if (sort === "priceHigh") {
+            filtered.sort((a, b) =>
+                Number(b.rental_cost) - Number(a.rental_cost)
+            );
+        } else if (sort === "quantity") {
+            filtered.sort((a, b) =>
+                Number(b.total_quantity) - Number(a.total_quantity)
+            );
+        } else {
+            filtered.sort((a, b) =>
+                Number(b.equipment_id) - Number(a.equipment_id)
+            );
+        }
+
+        if (filtered.length === 0) {
             grid.innerHTML = `
                 <div class="empty">
-                    No matching equipment found.
+                    <h3>No equipment found</h3>
+                    <p style="margin-top: 8px;">
+                        Add equipment or change your search filters.
+                    </p>
                 </div>
             `;
             return;
         }
 
-        grid.innerHTML = items.map(item => `
-            <article class="equipment-card">
+        grid.innerHTML = filtered.map(item => {
+            const id = Number(item.equipment_id);
+            const total = Number(item.total_quantity || 0);
+            const available = Number(item.available_quantity || 0);
+            const cost = Number(item.rental_cost || 0);
 
-                <div class="equipment-icon">
-                    ${item.icon}
-                </div>
+            const availabilityClass =
+                available <= 2 ? "availability low" : "availability";
 
-                <div class="card-content">
+            const conditionClass =
+                item.condition_status === "Damaged"
+                    ? "condition damaged"
+                    : "condition";
 
-                    <div class="card-top">
-                        <h3>${escapeHTML(item.name)}</h3>
-                        <span class="category">
-                            ${escapeHTML(item.category)}
-                        </span>
+            return `
+                <article class="equipment-card">
+
+                    <div class="equipment-icon">
+                        ${getIcon(item.category)}
                     </div>
 
-                    <div class="details">
-                        Total Units: ${item.total}<br>
-                        Available: ${item.available}<br>
-                        Currently Allocated: ${item.total - item.available}<br>
-                        Condition: ${escapeHTML(item.condition)}
+                    <div class="card-content">
+
+                        <div class="card-top">
+                            <h3>${escapeHTML(item.equipment_name)}</h3>
+                            <span class="category">
+                                ${escapeHTML(item.category || "General")}
+                            </span>
+                        </div>
+
+                        <div class="details">
+                            <p>Equipment ID: #${id}</p>
+                            <p>Total Quantity: ${total}</p>
+                            <p class="${availabilityClass}">
+                                Available: ${available} units
+                            </p>
+                            <p>
+                                Condition:
+                                <span class="${conditionClass}">
+                                    ${escapeHTML(item.condition_status || "Good")}
+                                </span>
+                            </p>
+                        </div>
+
+                        <div class="card-bottom">
+                            <span class="price">
+                                ₹${cost.toFixed(2)}
+                            </span>
+                            <span class="details">per unit</span>
+                        </div>
+
+                        <div class="card-actions">
+                            <button
+                                class="edit-btn"
+                                type="button"
+                                onclick="editEquipment(${id})"
+                            >
+                                ✏️ Edit
+                            </button>
+
+                            <button
+                                class="delete-btn"
+                                type="button"
+                                onclick="deleteEquipment(${id})"
+                            >
+                                🗑 Delete
+                            </button>
+                        </div>
+
                     </div>
-
-                    <div class="card-bottom">
-                        <span class="price">
-                            ₹${item.price.toFixed(2)}<small>/unit</small>
-                        </span>
-
-                        <span class="availability ${item.available <= 8 ? 'low' : ''}">
-                            ${item.available <= 8 ? 'Limited stock' : 'Available'}
-                        </span>
-                    </div>
-
-                </div>
-            </article>
-        `).join("");
+                </article>
+            `;
+        }).join("");
     }
 
-    function filterEquipment() {
-        const search = document.getElementById("searchInput").value.toLowerCase();
-        const category = document.getElementById("categoryFilter").value;
-        const sort = document.getElementById("sortFilter").value;
-
-        let filtered = equipment.filter(item =>
-            item.name.toLowerCase().includes(search) &&
-            (category === "all" || item.category === category)
-        );
-
-        if (sort === "low") {
-            filtered.sort((a, b) => a.price - b.price);
-        }
-
-        if (sort === "high") {
-            filtered.sort((a, b) => b.price - a.price);
-        }
-
-        if (sort === "quantity") {
-            filtered.sort((a, b) => b.available - a.available);
-        }
-
-        renderEquipment(filtered);
-    }
-
-    // Show or hide the inline form.
     function toggleEquipmentForm() {
-        const formSection = document.getElementById("addEquipmentSection");
+        resetEquipmentForm();
 
-        if (formSection.classList.contains("show")) {
-            closeEquipmentForm();
-        } else {
-            formSection.classList.add("show");
+        document.getElementById("addFormSection")
+            .classList.add("show");
 
-            document.getElementById("addEquipmentBtn").textContent = "− Close Form";
-
-            formSection.scrollIntoView({
+        document.getElementById("addFormSection")
+            .scrollIntoView({
                 behavior: "smooth",
                 block: "start"
             });
-
-            setTimeout(() => {
-                document.getElementById("equipmentName").focus();
-            }, 300);
-        }
     }
 
-    // Close form and clear the fields.
     function closeEquipmentForm() {
-        document.getElementById("addEquipmentSection").classList.remove("show");
+        document.getElementById("addFormSection")
+            .classList.remove("show");
 
-        document.getElementById("equipmentForm").reset();
-
-        document.getElementById("addEquipmentBtn").textContent = "+ Add Equipment";
-
-        const saveButton = document.getElementById("saveEquipmentBtn");
-
-        saveButton.disabled = false;
-        saveButton.textContent = "Save Equipment";
+        resetEquipmentForm();
     }
 
-    // Submit equipment to the Railway MySQL database.
-    document.getElementById("equipmentForm").addEventListener("submit", async function(event) {
-        event.preventDefault();
+    function resetEquipmentForm() {
+        document.getElementById("equipmentForm").reset();
+        document.getElementById("equipmentId").value = "";
 
-        const name = document.getElementById("equipmentName").value.trim();
-        const category = document.getElementById("equipmentCategory").value;
-        const quantity = Number(document.getElementById("equipmentQuantity").value);
-        const price = Number(document.getElementById("equipmentPrice").value);
-        const condition = document.getElementById("equipmentCondition").value;
+        document.getElementById("formTitle").textContent =
+            "Add New Equipment";
 
-        if (!name) {
-            showMessage("Please enter an equipment name.", "error");
+        document.getElementById("formDescription").textContent =
+            "Enter the details of your equipment.";
+
+        document.getElementById("saveButton").textContent =
+            "Save Equipment";
+
+        document.getElementById("saveButton").disabled = false;
+
+        document.getElementById("totalQuantity").disabled = false;
+    }
+
+    function editEquipment(id) {
+        const item = equipment.find(
+            equipmentItem => Number(equipmentItem.equipment_id) === id
+        );
+
+        if (!item) {
+            showMessage("Equipment not found.", "error");
             return;
         }
 
-        if (!category) {
-            showMessage("Please select an equipment category.", "error");
+        document.getElementById("equipmentId").value = id;
+        document.getElementById("equipmentName").value =
+            item.equipment_name || "";
+
+        document.getElementById("category").value =
+            item.category || "";
+
+        document.getElementById("totalQuantity").value =
+            item.total_quantity;
+
+        document.getElementById("rentalCost").value =
+            item.rental_cost;
+
+        document.getElementById("conditionStatus").value =
+            item.condition_status || "Good";
+
+        document.getElementById("formTitle").textContent =
+            "Edit Equipment";
+
+        document.getElementById("formDescription").textContent =
+            "Update the selected equipment details.";
+
+        document.getElementById("saveButton").textContent =
+            "Update Equipment";
+
+        document.getElementById("addFormSection")
+            .classList.add("show");
+
+        document.getElementById("addFormSection")
+            .scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+    }
+
+    async function deleteEquipment(id) {
+        const item = equipment.find(
+            equipmentItem => Number(equipmentItem.equipment_id) === id
+        );
+
+        if (!item) {
+            showMessage("Equipment not found.", "error");
             return;
         }
 
-        if (!Number.isInteger(quantity) || quantity <= 0) {
-            showMessage("Enter a valid positive whole-number quantity.", "error");
-            return;
-        }
+        const confirmed = confirm(
+            `Are you sure you want to delete "${item.equipment_name}"?\n\n` +
+            "Equipment linked to existing events, allocations or bookings cannot be deleted."
+        );
 
-        if (!Number.isFinite(price) || price < 0) {
-            showMessage("Enter a valid rental cost.", "error");
-            return;
-        }
-
-        const saveButton = document.getElementById("saveEquipmentBtn");
-
-        saveButton.disabled = true;
-        saveButton.textContent = "Saving...";
+        if (!confirmed) return;
 
         try {
-            const response = await fetch(API_URL, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    equipment_name: name,
-                    category: category,
-                    total_quantity: quantity,
-                    rental_cost: price,
-                    condition_status: condition
-                })
+            const response = await fetch(`${API_URL}/${id}`, {
+                method: "DELETE"
             });
 
             const data = await response.json();
 
             if (!response.ok || !data.success) {
-                throw new Error(data.message || "Unable to save equipment.");
+                throw new Error(data.message || "Unable to delete equipment.");
             }
 
-            closeEquipmentForm();
-
-            showMessage("Equipment added successfully to MySQL!", "success");
-
+            showMessage(data.message, "success");
             await loadEquipment();
 
         } catch (error) {
-            console.error("Equipment saving error:", error);
-
+            console.error("Equipment deletion error:", error);
             showMessage(error.message, "error");
-
-            saveButton.disabled = false;
-            saveButton.textContent = "Save Equipment";
         }
-    });
-
-    function toggleMenu() {
-        document.getElementById("navigation").classList.toggle("show");
     }
 
-    // Load equipment records from Railway MySQL.
+    document.getElementById("equipmentForm")
+        .addEventListener("submit", async function(event) {
+
+            event.preventDefault();
+
+            const id = document.getElementById("equipmentId").value;
+
+            const payload = {
+                equipment_name:
+                    document.getElementById("equipmentName").value.trim(),
+
+                category:
+                    document.getElementById("category").value.trim(),
+
+                total_quantity:
+                    Number(document.getElementById("totalQuantity").value),
+
+                rental_cost:
+                    Number(document.getElementById("rentalCost").value),
+
+                condition_status:
+                    document.getElementById("conditionStatus").value
+            };
+
+            const saveButton = document.getElementById("saveButton");
+
+            saveButton.disabled = true;
+            saveButton.textContent = id ? "Updating..." : "Saving...";
+
+            try {
+                const response = await fetch(
+                    id ? `${API_URL}/${id}` : API_URL,
+                    {
+                        method: id ? "PUT" : "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(payload)
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+                    throw new Error(data.message || "Unable to save equipment.");
+                }
+
+                closeEquipmentForm();
+
+                showMessage(data.message, "success");
+
+                await loadEquipment();
+
+            } catch (error) {
+                console.error("Equipment save error:", error);
+                showMessage(error.message, "error");
+
+                saveButton.disabled = false;
+                saveButton.textContent = id
+                    ? "Update Equipment"
+                    : "Save Equipment";
+            }
+        });
+
+    document.getElementById("searchInput")
+        .addEventListener("input", renderEquipment);
+
+    document.getElementById("categoryFilter")
+        .addEventListener("change", renderEquipment);
+
+    document.getElementById("conditionFilter")
+        .addEventListener("change", renderEquipment);
+
+    document.getElementById("sortFilter")
+        .addEventListener("change", renderEquipment);
+
+    function toggleMenu() {
+        document.getElementById("navigation")
+            .classList.toggle("show");
+    }
+
     loadEquipment();
 </script>
 

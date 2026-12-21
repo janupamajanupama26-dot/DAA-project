@@ -632,39 +632,39 @@
 
         <div class="algorithm-list">
 
-            <div class="algorithm-item">
-                <div class="algorithm-info">
-                    <h3>Merge Sort</h3>
-                    <p>Sorts equipment based on cost, quantity and availability.</p>
-                </div>
-                <span class="algorithm-status">O(n log n)</span>
-            </div>
-
-            <div class="algorithm-item">
-                <div class="algorithm-info">
-                    <h3>Greedy Interval Scheduling</h3>
-                    <p>Helps select compatible event booking intervals.</p>
-                </div>
-                <span class="algorithm-status">O(n log n)</span>
-            </div>
-
-            <div class="algorithm-item">
-                <div class="algorithm-info">
-                    <h3>0/1 Knapsack Dynamic Programming</h3>
-                    <p>Optimizes equipment selection within a budget.</p>
-                </div>
-                <span class="algorithm-status">O(nB)</span>
-            </div>
-
-            <div class="algorithm-item">
-                <div class="algorithm-info">
-                    <h3>Backtracking</h3>
-                    <p>Searches for valid equipment assignment combinations.</p>
-                </div>
-                <span class="algorithm-status">Exponential worst case</span>
-            </div>
-
+    <div class="algorithm-item">
+        <div class="algorithm-info">
+            <h3>Selection Sort</h3>
+            <p>Sorts equipment by priority, placing the highest-priority requirements first.</p>
         </div>
+        <span class="algorithm-status">O(n²)</span>
+    </div>
+
+    <div class="algorithm-item">
+        <div class="algorithm-info">
+            <h3>Merge Sort</h3>
+            <p>Sorts equipment by rental cost, from lowest to highest.</p>
+        </div>
+        <span class="algorithm-status">O(n log n)</span>
+    </div>
+
+    <div class="algorithm-item">
+        <div class="algorithm-info">
+            <h3>0/1 Knapsack Dynamic Programming</h3>
+            <p>Selects valuable equipment requirements while staying within the event budget.</p>
+        </div>
+        <span class="algorithm-status">O(nB)</span>
+    </div>
+
+    <div class="algorithm-item">
+        <div class="algorithm-info">
+            <h3>Backtracking</h3>
+            <p>Explores equipment allocation combinations to find a feasible assignment.</p>
+        </div>
+        <span class="algorithm-status">Exponential worst case</span>
+    </div>
+
+</div>
 
     </section>
 
@@ -694,10 +694,10 @@
             <p>View equipment and available inventory.</p>
         </a>
 
-        <a href="events.html" class="action-card">
+        <a href="allocation.html" class="action-card">
             <span>⚙️</span>
             <h3>Smart Allocation</h3>
-            <p>Proceed to event management before allocation.</p>
+            <p>Run DAA algorithms and view equipment allocations.</p>
         </a>
 
     </section>
@@ -923,7 +923,7 @@
             title: item.equipment_name,
             description:
                 `${item.category || "Other"} | Quantity: ${item.total_quantity}`,
-            icon: "📦",
+            icon: "📅",
             id: Number(item.equipment_id) || 0
         }));
 

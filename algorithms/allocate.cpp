@@ -4,18 +4,6 @@
 #include <algorithm>
 using namespace std;
 
-// ================================================
-// EVENTKIT - SMART EQUIPMENT ALLOCATION ENGINE
-//
-// Algorithms:
-// 1. Merge Sort
-// 2. Greedy Interval / Resource Availability Check
-// 3. 0/1 Knapsack Dynamic Programming
-// 4. Backtracking
-// ================================================
-
-// ---------------- DATA STRUCTURES ----------------
-
 struct Booking {
     int start;
     int end;
@@ -29,13 +17,8 @@ struct Equipment {
     int priority;
     int totalQuantity;
     int available;
-    int totalCost;
+    long long totalCost;
     vector<Booking> bookings;
-};
-
-struct TimePoint {
-    int time;
-    int quantityChange;
 };
 
 struct SearchResult {
@@ -44,13 +27,42 @@ struct SearchResult {
     long long bestCost = 0;
 };
 
-// ================================================
-// ALGORITHM 1: MERGE SORT
-// Sort equipment by rental cost.
-// Time Complexity: O(n log n)
-// ================================================
+// ==================================================
+// ALGORITHM 1: SELECTION SORT
+// Highest priority first.
+// Time: O(n^2), Auxiliary space: O(1)
+// ==================================================
 
-void merge(vector<Equipment>& items, int left, int mid, int right) {
+void selectionSort(vector<Equipment>& items) {
+    int n = static_cast<int>(items.size());
+
+    for (int i = 0; i < n - 1; i++) {
+        int highest = i;
+
+        for (int j = i + 1; j < n; j++) {
+            if (items[j].priority > items[highest].priority) {
+                highest = j;
+            }
+        }
+
+        if (highest != i) {
+            swap(items[i], items[highest]);
+        }
+    }
+}
+
+// ==================================================
+// ALGORITHM 2: MERGE SORT
+// Lowest rental cost first.
+// Time: O(n log n), Auxiliary space: O(n)
+// ==================================================
+
+void merge(
+    vector<Equipment>& items,
+    int left,
+    int mid,
+    int right
+) {
     vector<Equipment> temp;
 
     int i = left;
@@ -64,13 +76,8 @@ void merge(vector<Equipment>& items, int left, int mid, int right) {
         }
     }
 
-    while (i <= mid) {
-        temp.push_back(items[i++]);
-    }
-
-    while (j <= right) {
-        temp.push_back(items[j++]);
-    }
+    while (i <= mid) temp.push_back(items[i++]);
+    while (j <= right) temp.push_back(items[j++]);
 
     for (int k = 0; k < static_cast<int>(temp.size()); k++) {
         items[left + k] = temp[k];
@@ -78,80 +85,65 @@ void merge(vector<Equipment>& items, int left, int mid, int right) {
 }
 
 void mergeSort(vector<Equipment>& items, int left, int right) {
-    if (left >= right) {
-        return;
-    }
+    if (left >= right) return;
 
     int mid = left + (right - left) / 2;
 
     mergeSort(items, left, mid);
     mergeSort(items, mid + 1, right);
-
     merge(items, left, mid, right);
 }
 
-// ================================================
-// ALGORITHM 2: RESOURCE-AWARE INTERVAL CHECK
-//
-// Finds maximum simultaneous booked quantity
-// during the requested event interval.
-//
-// Time Complexity: O(b log b), where b is
-// the number of existing bookings.
-// ================================================
+// ==================================================
+// RESOURCE AVAILABILITY
+// Direct interval-overlap checking.
+// Time: O(b^2), b = existing bookings.
+// ==================================================
 
 int calculateAvailable(
     const Equipment& item,
     int eventStart,
     int eventEnd
 ) {
-    vector<TimePoint> points;
+    vector<int> candidateTimes;
+    candidateTimes.push_back(eventStart);
 
     for (const Booking& booking : item.bookings) {
-
-        // Ignore bookings outside the event interval.
-        if (booking.start >= eventEnd ||
-            booking.end <= eventStart) {
-            continue;
+        if (booking.start < eventEnd &&
+            booking.end > eventStart) {
+            candidateTimes.push_back(
+                max(booking.start, eventStart)
+            );
         }
-
-        int start = max(booking.start, eventStart);
-        int end = min(booking.end, eventEnd);
-
-        points.push_back({start, booking.quantity});
-        points.push_back({end, -booking.quantity});
     }
 
-    // End times are processed before start times
-    // when both have the same timestamp.
-    sort(points.begin(), points.end(),
-        [](const TimePoint& a, const TimePoint& b) {
-            if (a.time == b.time) {
-                return a.quantityChange < b.quantityChange;
-            }
-            return a.time < b.time;
-        });
-
-    int active = 0;
     int maximumBooked = 0;
 
-    for (const TimePoint& point : points) {
-        active += point.quantityChange;
-        maximumBooked = max(maximumBooked, active);
+    for (int time : candidateTimes) {
+        int activeQuantity = 0;
+
+        for (const Booking& booking : item.bookings) {
+            if (booking.start <= time && booking.end > time) {
+                activeQuantity += booking.quantity;
+            }
+        }
+
+        maximumBooked = max(maximumBooked, activeQuantity);
     }
 
     return max(0, item.totalQuantity - maximumBooked);
 }
 
-// ================================================
-// ALGORITHM 3: 0/1 KNAPSACK DYNAMIC PROGRAMMING
+// ==================================================
+// ALGORITHM 3: 0/1 KNAPSACK
+// Dynamic Programming with 1D memory optimisation.
 //
-// Weight = total rental cost.
+// Weight = complete requirement rental cost.
 // Value = priority * required quantity.
 //
-// Time Complexity: O(nB)
-// Space Complexity: O(nB)
-// ================================================
+// Time: O(nB)
+// Space: O(B)
+// ==================================================
 
 vector<int> knapsack(
     const vector<Equipment>& items,
@@ -159,59 +151,77 @@ vector<int> knapsack(
 ) {
     int n = static_cast<int>(items.size());
 
-    vector<vector<long long>> dp(
-        n + 1,
-        vector<long long>(budget + 1, 0)
+    vector<long long> dp(budget + 1, 0);
+
+    // Store decisions for reconstructing selected items.
+    vector<vector<unsigned char>> chosen(
+        n,
+        vector<unsigned char>(budget + 1, 0)
     );
 
-    for (int i = 1; i <= n; i++) {
+    for (int i = 0; i < n; i++) {
+        const Equipment& item = items[i];
 
-        int weight = items[i - 1].totalCost;
+        long long weight = item.totalCost;
+
         long long value =
-            static_cast<long long>(items[i - 1].priority) *
-            items[i - 1].required;
+            static_cast<long long>(item.priority) *
+            item.required;
 
-        for (int w = 0; w <= budget; w++) {
+        if (item.available < item.required ||
+            weight > budget) {
+            continue;
+        }
 
-            dp[i][w] = dp[i - 1][w];
+        if (weight == 0) {
+            for (int w = 0; w <= budget; w++) {
+                dp[w] += value;
+                chosen[i][w] = 1;
+            }
+            continue;
+        }
 
-            if (weight <= w) {
-                dp[i][w] = max(
-                    dp[i][w],
-                    dp[i - 1][w - weight] + value
-                );
+        int itemWeight = static_cast<int>(weight);
+
+        for (int w = budget; w >= itemWeight; w--) {
+            long long candidate =
+                dp[w - itemWeight] + value;
+
+            if (candidate > dp[w]) {
+                dp[w] = candidate;
+                chosen[i][w] = 1;
             }
         }
     }
 
     vector<int> selected(n, 0);
-
     int remainingBudget = budget;
 
-    for (int i = n; i >= 1; i--) {
-
-        if (dp[i][remainingBudget] !=
-            dp[i - 1][remainingBudget]) {
-
-            selected[i - 1] = 1;
-            remainingBudget -= items[i - 1].totalCost;
+    for (int i = n - 1; i >= 0; i--) {
+        if (chosen[i][remainingBudget]) {
+            selected[i] = 1;
+            remainingBudget -=
+                static_cast<int>(items[i].totalCost);
         }
     }
 
     return selected;
 }
 
-// ================================================
+// ==================================================
 // ALGORITHM 4: BACKTRACKING
 //
-// Finds the best combination of complete equipment
-// requirements within the budget.
+// Supports partial allocation.
 //
-// A requirement is either fully allocated or skipped.
-// Partial allocations are not considered.
+// Each item can receive any quantity from zero to
+// min(required, available), subject to budget.
 //
-// Time Complexity: O(2^n) worst case.
-// ================================================
+// Objective: maximise allocated priority value.
+// Tie-break: lower total rental cost.
+//
+// Worst-case time: O((Q + 1)^n)
+// Q = maximum quantity considered per item.
+// ==================================================
 
 void backtrack(
     const vector<Equipment>& items,
@@ -222,93 +232,65 @@ void backtrack(
     vector<int>& current,
     SearchResult& result
 ) {
-    if (currentCost > budget) {
-        return;
-    }
+    if (currentCost > budget) return;
 
     if (index == static_cast<int>(items.size())) {
-
         if (currentValue > result.bestValue ||
             (currentValue == result.bestValue &&
-             currentCost < result.bestCost)) {
+             (result.bestValue == -1 ||
+              currentCost < result.bestCost))) {
 
             result.bestValue = currentValue;
             result.bestCost = currentCost;
             result.quantities = current;
         }
-
         return;
     }
 
     const Equipment& item = items[index];
 
-    // Choice 1: Allocate the complete requirement.
-    if (item.available >= item.required) {
+    int maximumQuantity =
+        min(item.required, item.available);
+
+    // Explore higher quantities first.
+    for (int quantity = maximumQuantity;
+         quantity >= 0;
+         quantity--) {
 
         long long cost =
-            static_cast<long long>(item.required) *
+            static_cast<long long>(quantity) *
             item.unitCost;
 
-        if (currentCost + cost <= budget) {
+        if (currentCost + cost > budget) continue;
 
-            current[index] = item.required;
+        current[index] = quantity;
 
-            backtrack(
-                items,
-                index + 1,
-                budget,
-                currentCost + cost,
-                currentValue +
-                    static_cast<long long>(item.required) *
-                    item.priority,
-                current,
-                result
-            );
-        }
+        backtrack(
+            items,
+            index + 1,
+            budget,
+            currentCost + cost,
+            currentValue +
+                static_cast<long long>(quantity) *
+                item.priority,
+            current,
+            result
+        );
     }
 
-    // Choice 2: Skip the requirement.
     current[index] = 0;
-
-    backtrack(
-        items,
-        index + 1,
-        budget,
-        currentCost,
-        currentValue,
-        current,
-        result
-    );
 }
 
-// ================================================
+// ==================================================
 // MAIN PROGRAM
-//
-// Input:
-// budget numberOfItems
-// eventStart eventEnd
-//
-// For each equipment:
-// id required unitCost priority totalQuantity bookingCount
-//
-// For every existing booking:
-// bookingStart bookingEnd bookingQuantity
-//
-// Time format: minutes from midnight.
-//
-// Output:
-// EVENTKIT_RESULT
-// equipmentId allocatedQuantity cost available knapsackFlag
-// SUMMARY totalCost allocatedTypes allocatedUnits
-// ================================================
+// Compatible with existing Node.js output parser.
+// ==================================================
 
 int main() {
-
     ios::sync_with_stdio(false);
     cin.tie(nullptr);
 
-    int budget;
-    int n;
+    int budget, n;
 
     if (!(cin >> budget >> n)) {
         cerr << "ERROR: Invalid input header.\n";
@@ -317,19 +299,16 @@ int main() {
 
     if (budget < 0 || budget > 1000000 ||
         n < 0 || n > 100) {
-
-        cerr << "ERROR: Budget or equipment count is outside allowed limits.\n";
+        cerr << "ERROR: Invalid budget or equipment count.\n";
         return 1;
     }
 
-    int eventStart;
-    int eventEnd;
+    int eventStart, eventEnd;
 
     if (!(cin >> eventStart >> eventEnd) ||
         eventStart < 0 ||
         eventEnd > 1440 ||
         eventStart >= eventEnd) {
-
         cerr << "ERROR: Invalid event time interval.\n";
         return 1;
     }
@@ -337,9 +316,7 @@ int main() {
     vector<Equipment> items;
     items.reserve(n);
 
-    // Read equipment and booking information.
     for (int i = 0; i < n; i++) {
-
         Equipment item;
         int bookingCount;
 
@@ -355,16 +332,15 @@ int main() {
             return 1;
         }
 
-        if (
-            item.id <= 0 ||
+        if (item.id <= 0 ||
             item.required <= 0 ||
             item.unitCost < 0 ||
             item.priority < 1 ||
             item.priority > 5 ||
             item.totalQuantity < 0 ||
             bookingCount < 0 ||
-            bookingCount > 10000
-        ) {
+            bookingCount > 10000) {
+
             cerr << "ERROR: Invalid equipment values.\n";
             return 1;
         }
@@ -372,7 +348,6 @@ int main() {
         item.bookings.reserve(bookingCount);
 
         for (int j = 0; j < bookingCount; j++) {
-
             Booking booking;
 
             if (!(cin >>
@@ -384,12 +359,11 @@ int main() {
                 return 1;
             }
 
-            if (
-                booking.start < 0 ||
+            if (booking.start < 0 ||
                 booking.end > 1440 ||
                 booking.start >= booking.end ||
-                booking.quantity <= 0
-            ) {
+                booking.quantity <= 0) {
+
                 cerr << "ERROR: Invalid booking values.\n";
                 return 1;
             }
@@ -397,7 +371,9 @@ int main() {
             item.bookings.push_back(booking);
         }
 
-        item.totalCost = item.required * item.unitCost;
+        item.totalCost =
+            static_cast<long long>(item.required) *
+            item.unitCost;
 
         item.available = calculateAvailable(
             item,
@@ -408,37 +384,42 @@ int main() {
         items.push_back(item);
     }
 
-    // --------------------------------------------
-    // STEP 1: MERGE SORT
-    // --------------------------------------------
+    // Selection Sort.
+    vector<Equipment> prioritySorted = items;
+    selectionSort(prioritySorted);
 
-    mergeSort(
-        items,
-        0,
-        static_cast<int>(items.size()) - 1
-    );
+    // Merge Sort.
+    vector<Equipment> costSorted = items;
 
-    // --------------------------------------------
-    // STEP 2: RESOURCE AVAILABILITY
-    // Already calculated from overlapping bookings.
-    // --------------------------------------------
+    if (!costSorted.empty()) {
+        mergeSort(
+            costSorted,
+            0,
+            static_cast<int>(costSorted.size()) - 1
+        );
+    }
 
-    // --------------------------------------------
-    // STEP 3: KNAPSACK
-    // --------------------------------------------
+    // Knapsack candidate selection.
+    vector<int> selected =
+        knapsack(prioritySorted, budget);
 
-    vector<int> knapsackSelection = knapsack(items, budget);
+    vector<int> knapsackFlags(costSorted.size(), 0);
 
-    // --------------------------------------------
-    // STEP 4: BACKTRACKING
-    // --------------------------------------------
+    for (int i = 0; i < static_cast<int>(costSorted.size()); i++) {
+        for (int j = 0; j < static_cast<int>(prioritySorted.size()); j++) {
+            if (costSorted[i].id == prioritySorted[j].id) {
+                knapsackFlags[i] = selected[j];
+                break;
+            }
+        }
+    }
 
-    vector<int> current(items.size(), 0);
-
+    // Backtracking determines final quantities.
+    vector<int> current(costSorted.size(), 0);
     SearchResult result;
 
     backtrack(
-        items,
+        costSorted,
         0,
         budget,
         0,
@@ -447,25 +428,21 @@ int main() {
         result
     );
 
-    // --------------------------------------------
-    // OUTPUT FOR NODE.JS
-    // --------------------------------------------
-
+    // Preserve existing output protocol.
     cout << "EVENTKIT_RESULT\n";
 
     long long totalCost = 0;
     int allocatedTypes = 0;
     int allocatedUnits = 0;
 
-    for (int i = 0; i < static_cast<int>(items.size()); i++) {
-
+    for (int i = 0; i < static_cast<int>(costSorted.size()); i++) {
         int quantity = result.quantities.empty()
             ? 0
             : result.quantities[i];
 
         long long cost =
             static_cast<long long>(quantity) *
-            items[i].unitCost;
+            costSorted[i].unitCost;
 
         totalCost += cost;
 
@@ -475,11 +452,11 @@ int main() {
         }
 
         cout
-            << items[i].id << " "
+            << costSorted[i].id << " "
             << quantity << " "
             << cost << " "
-            << items[i].available << " "
-            << knapsackSelection[i]
+            << costSorted[i].available << " "
+            << knapsackFlags[i]
             << "\n";
     }
 

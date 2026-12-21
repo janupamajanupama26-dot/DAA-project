@@ -461,7 +461,118 @@
                 width: 100%;
             }
         }
-    </style>
+
+        /* Event management controls */
+        .event-management {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-top: 17px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border);
+        }
+
+        .event-status-label {
+            display: grid;
+            gap: 7px;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .event-status-select {
+            min-width: 145px;
+            padding: 9px 11px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: #fff;
+            color: var(--text);
+            font: inherit;
+        }
+
+        .event-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 9px;
+        }
+
+        .event-btn {
+            border: 0;
+            border-radius: 8px;
+            padding: 9px 15px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 700;
+            transition: opacity .2s, transform .2s;
+        }
+
+        .event-btn:hover {
+            opacity: .88;
+            transform: translateY(-1px);
+        }
+
+        .edit-btn {
+            background: #FED7AA;
+            color: #9A3412;
+        }
+
+        .delete-btn {
+            background: #FEE2E2;
+            color: #B91C1C;
+        }
+
+        .cancel-edit-btn {
+            display: none;
+            margin-top: 10px;
+            background: #F1E5D9;
+            color: #44403C;
+        }
+
+        .event-action-message {
+            display: none;
+            margin-bottom: 14px;
+            padding: 11px 13px;
+            border-radius: 9px;
+            font-size: 13px;
+            overflow-wrap: anywhere;
+        }
+
+        .event-action-message.success,
+        .event-action-message.error {
+            display: block;
+        }
+
+        .event-action-message.success {
+            background: #DCFCE7;
+            color: #166534;
+        }
+
+        .event-action-message.error {
+            background: #FEE2E2;
+            color: #991B1B;
+        }
+
+        @media (max-width: 600px) {
+            .event-management {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .event-status-select {
+                width: 100%;
+            }
+
+            .event-actions {
+                width: 100%;
+            }
+
+            .event-actions .event-btn {
+                flex: 1;
+            }
+        }
+</style>
 </head>
 
 <body>
@@ -469,7 +580,7 @@
 <header>
     <a href="index.html" class="logo">event<span>kit.</span></a>
 
-    <button class="menu-btn" onclick="toggleMenu()">☰</button>
+    <button class="menu-btn" onclick="toggleMenu()">Γÿ░</button>
 
     <nav id="navigation">
         <a href="index.html">Home</a>
@@ -492,7 +603,7 @@
     <section class="stats">
 
         <div class="stat-card">
-            <div class="stat-icon">📅</div>
+            <div class="stat-icon">📊</div>
             <p>Total Events</p>
             <h2 id="totalEvents">0</h2>
         </div>
@@ -504,7 +615,7 @@
         </div>
 
         <div class="stat-card">
-            <div class="stat-icon">✓</div>
+            <div class="stat-icon">✔</div>
             <p>Approved Events</p>
             <h2 id="approvedEvents">0</h2>
         </div>
@@ -638,19 +749,26 @@
     const API_URL = "/api/events";
 
     let events = [];
+    let editingEventId = null;
+
+    const dateInput = document.getElementById("eventDate");
+    const eventForm = document.getElementById("eventForm");
+    const eventList = document.getElementById("eventList");
+    const submitBtn = document.getElementById("submitBtn");
 
     function toggleMenu() {
         document.getElementById("navigation").classList.toggle("show");
     }
 
-    const dateInput = document.getElementById("eventDate");
+    function getLocalDate() {
+        const today = new Date();
 
-    const today = new Date();
+        return new Date(
+            today.getTime() - today.getTimezoneOffset() * 60000
+        ).toISOString().split("T")[0];
+    }
 
-    const localDate = new Date(
-        today.getTime() - today.getTimezoneOffset() * 60000
-    ).toISOString().split("T")[0];
-
+    const localDate = getLocalDate();
     dateInput.min = localDate;
 
     function showMessage(message, type) {
@@ -665,168 +783,116 @@
         messageBox.className = "message";
     }
 
-    async function loadEvents() {
-        const eventList = document.getElementById("eventList");
+    function showActionMessage(message, type) {
+        let box = document.getElementById("eventActionMessage");
 
+        if (!box) {
+            box = document.createElement("div");
+            box.id = "eventActionMessage";
+            box.className = "event-action-message";
+
+            eventList.parentNode.insertBefore(box, eventList);
+        }
+
+        box.textContent = message;
+        box.className = "event-action-message " + type;
+    }
+
+    function clearActionMessage() {
+        const box = document.getElementById("eventActionMessage");
+
+        if (box) {
+            box.textContent = "";
+            box.className = "event-action-message";
+        }
+    }
+
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, character => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        })[character]);
+    }
+
+    function formatDate(value) {
+        if (!value) return "Not specified";
+
+        const date = String(value).slice(0, 10);
+        const parts = date.split("-");
+
+        if (parts.length !== 3) return date;
+
+        return `${parts[2]}-${parts[1]}-${parts[0]}`;
+    }
+
+    function formatTime(value) {
+        if (!value) return "Not specified";
+
+        const parts = String(value).split(":");
+        const hour = Number(parts[0]);
+        const minute = parts[1] || "00";
+
+        if (!Number.isFinite(hour)) return value;
+
+        const suffix = hour >= 12 ? "PM" : "AM";
+        const displayHour = hour % 12 || 12;
+
+        return `${displayHour}:${minute} ${suffix}`;
+    }
+
+    function formatCurrency(value) {
+        return "₹" + Number(value || 0).toLocaleString("en-IN", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
+    function getEventPayload(event) {
+        return {
+            event_name: event.event_name,
+            event_date: String(event.event_date).slice(0, 10),
+            start_time: String(event.start_time).slice(0, 5),
+            end_time: String(event.end_time).slice(0, 5),
+            venue: event.venue || "",
+            budget: Number(event.budget)
+        };
+    }
+
+    async function readResponse(response) {
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok || data.success === false) {
+            throw new Error(data.message || "The request could not be completed.");
+        }
+
+        return data;
+    }
+
+    async function loadEvents() {
         try {
             const response = await fetch(API_URL);
-            const data = await response.json();
-
-            if (!response.ok || !data.success) {
-                throw new Error(data.message || "Could not retrieve events.");
-            }
+            const data = await readResponse(response);
 
             events = Array.isArray(data.events) ? data.events : [];
 
-            renderEvents(events);
             updateStats();
-
+            filterEvents();
         } catch (error) {
             console.error("Event loading error:", error);
 
             eventList.innerHTML = `
                 <div class="empty">
-                    <div class="empty-icon">⚠️</div>
                     <h3>Unable to Load Events</h3>
                     <p>${escapeHTML(error.message)}</p>
-                    <p>Please check your server and database connection.</p>
+                    <button class="event-btn edit-btn" onclick="loadEvents()">
+                        Try Again
+                    </button>
                 </div>
             `;
         }
-    }
-
-    document.getElementById("eventForm").addEventListener("submit", async function(e) {
-        e.preventDefault();
-
-        clearMessage();
-
-        const name = document.getElementById("eventName").value.trim();
-        const date = dateInput.value;
-        const start = document.getElementById("startTime").value;
-        const end = document.getElementById("endTime").value;
-        const venue = document.getElementById("venue").value.trim();
-        const budget = Number(document.getElementById("budget").value);
-
-        if (!name || !date || !start || !end || !venue || !Number.isFinite(budget)) {
-            showMessage("Please complete all event details.", "error");
-            return;
-        }
-
-        if (date < localDate) {
-            showMessage("Event date cannot be in the past.", "error");
-            return;
-        }
-
-        if (start >= end) {
-            showMessage("End time must be later than start time.", "error");
-            return;
-        }
-
-        if (budget <= 0) {
-            showMessage("Please enter a valid budget.", "error");
-            return;
-        }
-
-        const submitBtn = document.getElementById("submitBtn");
-
-        submitBtn.disabled = true;
-        submitBtn.textContent = "Saving Event...";
-
-        try {
-            const response = await fetch(API_URL, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    event_name: name,
-                    event_date: date,
-                    start_time: start,
-                    end_time: end,
-                    venue: venue,
-                    budget: budget
-                })
-            });
-
-            const data = await response.json();
-
-            if (!response.ok || !data.success) {
-                throw new Error(data.message || "Unable to register event.");
-            }
-
-            this.reset();
-            dateInput.min = localDate;
-
-            showMessage("Event registered successfully and saved to MySQL!", "success");
-
-            await loadEvents();
-
-        } catch (error) {
-            console.error("Event registration error:", error);
-            showMessage(error.message, "error");
-
-        } finally {
-            submitBtn.disabled = false;
-            submitBtn.textContent = "+ Register Event";
-        }
-    });
-
-    function renderEvents(items) {
-        const eventList = document.getElementById("eventList");
-
-        if (!items.length) {
-            eventList.innerHTML = `
-                <div class="empty">
-                    <div class="empty-icon">📋</div>
-                    <h3>No Events Registered</h3>
-                    <p>Create your first event using the form.</p>
-                </div>
-            `;
-            return;
-        }
-
-        eventList.innerHTML = items.map(event => `
-            <article class="event-card">
-
-                <div class="event-top">
-                    <div>
-                        <h3>${escapeHTML(event.event_name)}</h3>
-                        <p class="event-location">
-                            📍 ${escapeHTML(event.venue || "Venue not specified")}
-                        </p>
-                    </div>
-
-                    <span class="status ${escapeHTML(String(event.status).toLowerCase())}">
-                        ${escapeHTML(event.status)}
-                    </span>
-                </div>
-
-                <div class="event-details">
-
-                    <div class="detail-item">
-                        Event Date
-                        <strong>${formatDate(event.event_date)}</strong>
-                    </div>
-
-                    <div class="detail-item">
-                        Event Time
-                        <strong>${formatTime(event.start_time)} - ${formatTime(event.end_time)}</strong>
-                    </div>
-
-                    <div class="detail-item">
-                        Estimated Budget
-                        <strong>₹${Number(event.budget).toLocaleString("en-IN")}</strong>
-                    </div>
-
-                    <div class="detail-item">
-                        Event ID
-                        <strong>#${event.event_id}</strong>
-                    </div>
-
-                </div>
-
-            </article>
-        `).join("");
     }
 
     function updateStats() {
@@ -842,19 +908,119 @@
             events.filter(event => event.status === "Completed").length;
     }
 
-    function filterEvents() {
-        const search = document.getElementById("searchEvent").value
-            .toLowerCase().trim();
+    function renderEvents(items) {
+        if (!items.length) {
+            eventList.innerHTML = `
+                <div class="empty">
+                    <div class="empty-icon">📅</div>
+                    <h3>No Events Found</h3>
+                    <p>Create an event or adjust your search and filters.</p>
+                </div>
+            `;
+            return;
+        }
 
-        const status = document.getElementById("statusFilter").value;
+        eventList.innerHTML = items.map(event => {
+            const id = Number(event.event_id);
+            const status = String(event.status || "Pending");
+            const statusClass = status.toLowerCase();
+
+            return `
+                <article class="event-card" data-event-id="${id}">
+                    <div class="event-top">
+                        <div>
+                            <h3>${escapeHTML(event.event_name)}</h3>
+                            <p class="event-location">
+                                📍 ${escapeHTML(event.venue || "Venue not specified")}
+                            </p>
+                        </div>
+
+                        <span class="status ${escapeHTML(statusClass)}">
+                            ${escapeHTML(status)}
+                        </span>
+                    </div>
+
+                    <div class="event-details">
+                        <div>
+                            <strong>Event Date</strong>
+                            <span>${escapeHTML(formatDate(event.event_date))}</span>
+                        </div>
+
+                        <div>
+                            <strong>Event Time</strong>
+                            <span>
+                                ${escapeHTML(formatTime(event.start_time))}
+                                -
+                                ${escapeHTML(formatTime(event.end_time))}
+                            </span>
+                        </div>
+
+                        <div>
+                            <strong>Estimated Budget</strong>
+                            <span>${escapeHTML(formatCurrency(event.budget))}</span>
+                        </div>
+
+                        <div>
+                            <strong>Event ID</strong>
+                            <span>#${id}</span>
+                        </div>
+                    </div>
+
+                    <div class="event-management">
+                        <label class="event-status-label">
+                            Change Status
+                            <select
+                                class="event-status-select"
+                                data-action="status"
+                                data-event-id="${id}"
+                                data-current-status="${escapeHTML(status)}"
+                            >
+                                ${["Pending", "Approved", "Completed", "Cancelled"].map(option => `
+                                    <option value="${option}" ${status === option ? "selected" : ""}>
+                                        ${option}
+                                    </option>
+                                `).join("")}
+                            </select>
+                        </label>
+
+                        <div class="event-actions">
+                            <button
+                                type="button"
+                                class="event-btn edit-btn"
+                                data-action="edit"
+                                data-event-id="${id}"
+                            >
+                                Edit
+                            </button>
+
+                            <button
+                                type="button"
+                                class="event-btn delete-btn"
+                                data-action="delete"
+                                data-event-id="${id}"
+                            >
+                                Delete
+                            </button>
+                        </div>
+                    </div>
+                </article>
+            `;
+        }).join("");
+    }
+
+    function filterEvents() {
+        const search = document.getElementById("searchEvent")
+            .value.trim().toLowerCase();
+
+        const selectedStatus = document.getElementById("statusFilter").value;
 
         const filtered = events.filter(event => {
             const matchesSearch =
-                String(event.event_name).toLowerCase().includes(search) ||
+                String(event.event_name || "").toLowerCase().includes(search) ||
                 String(event.venue || "").toLowerCase().includes(search);
 
             const matchesStatus =
-                status === "all" || event.status === status;
+                selectedStatus === "all" || event.status === selectedStatus;
 
             return matchesSearch && matchesStatus;
         });
@@ -862,48 +1028,275 @@
         renderEvents(filtered);
     }
 
-    // Display dates as DD-MM-YYYY
-    function formatDate(dateValue) {
-        if (!dateValue) return "";
+    function createCancelButton() {
+        let button = document.getElementById("cancelEditBtn");
 
-        const date = String(dateValue).slice(0, 10);
-        const parts = date.split("-");
+        if (!button) {
+            button = document.createElement("button");
+            button.type = "button";
+            button.id = "cancelEditBtn";
+            button.className = "event-btn cancel-edit-btn";
+            button.textContent = "Cancel Edit";
+            button.addEventListener("click", cancelEdit);
 
-        if (parts.length !== 3) {
-            return escapeHTML(date);
+            submitBtn.insertAdjacentElement("afterend", button);
         }
 
-        const [year, month, day] = parts;
-
-        return `${day}-${month}-${year}`;
+        button.style.display = editingEventId ? "inline-flex" : "none";
     }
 
-    function formatTime(timeValue) {
-        const parts = String(timeValue).split(":");
+    function editEvent(eventId) {
+        const selectedEvent = events.find(
+            event => Number(event.event_id) === Number(eventId)
+        );
 
-        const hours = Number(parts[0]);
-        const minutes = Number(parts[1]);
+        if (!selectedEvent) {
+            showActionMessage("Event not found. Refresh and try again.", "error");
+            return;
+        }
 
-        const date = new Date();
-        date.setHours(hours, minutes, 0, 0);
+        editingEventId = Number(eventId);
 
-        return date.toLocaleTimeString("en-IN", {
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: true
+        document.getElementById("eventName").value = selectedEvent.event_name;
+        dateInput.value = String(selectedEvent.event_date).slice(0, 10);
+        dateInput.min = "";
+        document.getElementById("startTime").value =
+            String(selectedEvent.start_time).slice(0, 5);
+        document.getElementById("endTime").value =
+            String(selectedEvent.end_time).slice(0, 5);
+        document.getElementById("venue").value = selectedEvent.venue || "";
+        document.getElementById("budget").value = selectedEvent.budget;
+
+        const heading = eventForm.closest(".panel").querySelector(".panel-heading h2");
+        const description = eventForm.closest(".panel").querySelector(".panel-heading p");
+
+        heading.textContent = "Edit Event";
+        description.textContent = `Update the details for event #${eventId}.`;
+
+        submitBtn.textContent = "Update Event";
+        createCancelButton();
+
+        clearMessage();
+        clearActionMessage();
+
+        eventForm.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
         });
     }
 
-    function escapeHTML(value) {
-        return String(value ?? "").replace(/[&<>"']/g, character => ({
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#39;"
-        })[character]);
+    function cancelEdit() {
+        editingEventId = null;
+        eventForm.reset();
+
+        dateInput.min = localDate;
+
+        const heading = eventForm.closest(".panel").querySelector(".panel-heading h2");
+        const description = eventForm.closest(".panel").querySelector(".panel-heading p");
+
+        heading.textContent = "Create New Event";
+        description.textContent = "Enter the details to register an event.";
+
+        submitBtn.textContent = "+ Register Event";
+
+        createCancelButton();
+        clearMessage();
     }
 
+    async function updateEventStatus(eventId, newStatus, selectElement) {
+        const selectedEvent = events.find(
+            event => Number(event.event_id) === Number(eventId)
+        );
+
+        if (!selectedEvent) return;
+
+        const previousStatus = selectedEvent.status;
+
+        if (previousStatus === newStatus) return;
+
+        selectElement.disabled = true;
+        clearActionMessage();
+
+        try {
+            const payload = {
+                ...getEventPayload(selectedEvent),
+                status: newStatus
+            };
+
+            const response = await fetch(`${API_URL}/${eventId}`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await readResponse(response);
+
+            showActionMessage(data.message || "Event status updated successfully.", "success");
+
+            await loadEvents();
+        } catch (error) {
+            selectElement.value = previousStatus;
+
+            showActionMessage(error.message, "error");
+        } finally {
+            selectElement.disabled = false;
+        }
+    }
+
+    async function deleteEvent(eventId) {
+        const selectedEvent = events.find(
+            event => Number(event.event_id) === Number(eventId)
+        );
+
+        if (!selectedEvent) return;
+
+        const confirmed = confirm(
+            `Are you sure you want to delete "${selectedEvent.event_name}"?\n\n` +
+            "Events with requirements, allocations or booking history cannot be deleted."
+        );
+
+        if (!confirmed) return;
+
+        clearActionMessage();
+
+        try {
+            const response = await fetch(`${API_URL}/${eventId}`, {
+                method: "DELETE"
+            });
+
+            const data = await readResponse(response);
+
+            if (editingEventId === Number(eventId)) {
+                cancelEdit();
+            }
+
+            showActionMessage(data.message || "Event deleted successfully.", "success");
+
+            await loadEvents();
+        } catch (error) {
+            showActionMessage(error.message, "error");
+        }
+    }
+
+    eventList.addEventListener("click", event => {
+        const button = event.target.closest("[data-action]");
+
+        if (!button) return;
+
+        const action = button.dataset.action;
+        const eventId = Number(button.dataset.eventId);
+
+        if (action === "edit") {
+            editEvent(eventId);
+        }
+
+        if (action === "delete") {
+            deleteEvent(eventId);
+        }
+    });
+
+    eventList.addEventListener("change", event => {
+        const select = event.target.closest('[data-action="status"]');
+
+        if (!select) return;
+
+        updateEventStatus(
+            Number(select.dataset.eventId),
+            select.value,
+            select
+        );
+    });
+
+    eventForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        clearMessage();
+
+        const eventData = {
+            event_name: document.getElementById("eventName").value.trim(),
+            event_date: dateInput.value,
+            start_time: document.getElementById("startTime").value,
+            end_time: document.getElementById("endTime").value,
+            venue: document.getElementById("venue").value.trim(),
+            budget: Number(document.getElementById("budget").value)
+        };
+
+        if (eventData.start_time >= eventData.end_time) {
+            showMessage("End time must be later than start time.", "error");
+            return;
+        }
+
+        if (!editingEventId && eventData.event_date < localDate) {
+            showMessage("Please select today or a future date.", "error");
+            return;
+        }
+
+        if (!Number.isFinite(eventData.budget) || eventData.budget <= 0) {
+            showMessage("Please enter a valid positive budget.", "error");
+            return;
+        }
+
+        const isEditing = editingEventId !== null;
+        const url = isEditing
+            ? `${API_URL}/${editingEventId}`
+            : API_URL;
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = isEditing ? "Updating..." : "Registering...";
+
+        try {
+            const response = await fetch(url, {
+                method: isEditing ? "PUT" : "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(
+                    isEditing
+                        ? { ...eventData, status: events.find(
+                            item => Number(item.event_id) === editingEventId
+                        )?.status || "Pending" }
+                        : eventData
+                )
+            });
+
+            const data = await readResponse(response);
+
+            showMessage(
+                data.message || (isEditing
+                    ? "Event updated successfully."
+                    : "Event created successfully."),
+                "success"
+            );
+
+            editingEventId = null;
+            eventForm.reset();
+            dateInput.min = localDate;
+
+            const heading = eventForm.closest(".panel").querySelector(".panel-heading h2");
+            const description = eventForm.closest(".panel").querySelector(".panel-heading p");
+
+            heading.textContent = "Create New Event";
+            description.textContent = "Enter the details to register an event.";
+
+            submitBtn.textContent = "+ Register Event";
+            createCancelButton();
+
+            await loadEvents();
+        } catch (error) {
+            showMessage(error.message, "error");
+        } finally {
+            submitBtn.disabled = false;
+
+            if (editingEventId !== null) {
+                submitBtn.textContent = "Update Event";
+            } else {
+                submitBtn.textContent = "+ Register Event";
+            }
+        }
+    });
+
+    createCancelButton();
     loadEvents();
 </script>
 

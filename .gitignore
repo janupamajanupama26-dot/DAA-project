@@ -3,3 +3,17 @@ node_modules/
 *.exe
 *.o
 .DS_Store
+
+# Environment files
+.env.*
+!.env.example
+
+# Archives and temporary backups
+*.zip
+*-backup*
+*.backup*
+*.before-*
+
+# Temporary compiled files
+*.exe
+*.o

@@ -1,5 +1,4 @@
-@'
-{
+﻿{
   "$schema": "https://schema.railpack.com",
   "buildAptPackages": [
     "...",
@@ -20,4 +19,3 @@
     ]
   }
 }
-'@ | Set-Content -Encoding utf8 .\railpack.json

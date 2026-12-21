@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Allocation | EventKit</title>
+
+<style>
+:root {
+    --background: #FFF9F2;
+    --primary: #C2410C;
+    --secondary: #EA580C;
+    --accent: #FED7AA;
+    --card: #FFFFFF;
+    --text: #292524;
+    --muted: #78716C;
+    --border: #F1E5D9;
+    --shadow: 0 4px 18px rgba(120, 53, 15, 0.07);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: var(--background);
+    color: var(--text);
+    min-height: 100vh;
+}
+
+header {
+    background: white;
+    padding: 17px 7%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: var(--shadow);
+    position: relative;
+}
+
+.logo {
+    color: var(--text);
+    font-size: 25px;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.logo span {
+    color: var(--primary);
+}
+
+nav {
+    display: flex;
+    gap: 25px;
+}
+
+nav a {
+    text-decoration: none;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+nav a.active,
+nav a:hover {
+    color: var(--primary);
+}
+
+.menu-btn {
+    display: none;
+    border: 0;
+    background: none;
+    font-size: 25px;
+    cursor: pointer;
+}
+
+main {
+    max-width: 1150px;
+    margin: 35px auto;
+    padding: 0 22px;
+}
+
+.page-heading {
+    margin-bottom: 25px;
+}
+
+.page-heading h1 {
+    font-size: 30px;
+    margin-bottom: 8px;
+}
+
+.page-heading p {
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+.panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 23px;
+    margin-bottom: 22px;
+    box-shadow: var(--shadow);
+}
+
+.panel h2 {
+    font-size: 18px;
+    margin-bottom: 17px;
+}
+
+.selection-row {
+    display: flex;
+    gap: 12px;
+    align-items: end;
+    flex-wrap: wrap;
+}
+
+.field {
+    flex: 1;
+    min-width: 220px;
+}
+
+.field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: white;
+    color: var(--text);
+    font-size: 14px;
+}
+
+button {
+    border: 0;
+    border-radius: 9px;
+    padding: 12px 18px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: .2s;
+}
+
+button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.primary-btn {
+    background: var(--primary);
+    color: white;
+}
+
+.primary-btn:hover:not(:disabled) {
+    background: var(--secondary);
+}
+
+.secondary-btn {
+    background: var(--accent);
+    color: var(--primary);
+}
+
+.danger-btn {
+    background: #FEE2E2;
+    color: #B91C1C;
+}
+
+.message {
+    display: none;
+    padding: 13px 15px;
+    border-radius: 9px;
+    margin-bottom: 18px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.message.success {
+    display: block;
+    background: #DCFCE7;
+    color: #166534;
+}
+
+.message.error {
+    display: block;
+    background: #FEE2E2;
+    color: #991B1B;
+}
+
+.message.info {
+    display: block;
+    background: #FFF7ED;
+    color: #9A3412;
+}
+
+.event-details {
+    display: flex;
+    gap: 25px;
+    flex-wrap: wrap;
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 18px;
+}
+
+.event-details strong {
+    color: var(--text);
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 22px;
+}
+
+.stat {
+    background: white;
+    padding: 18px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.stat p {
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 9px;
+}
+
+.stat h3 {
+    font-size: 23px;
+    color: var(--primary);
+    overflow-wrap: anywhere;
+}
+
+.table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 720px;
+}
+
+th, td {
+    padding: 13px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+}
+
+th {
+    color: var(--muted);
+    background: #FFFAF5;
+    font-size: 12px;
+}
+
+.status {
+    display: inline-block;
+    border-radius: 20px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.status.allocated {
+    background: #DCFCE7;
+    color: #166534;
+}
+
+.status.unallocated {
+    background: #FEF3C7;
+    color: #92400E;
+}
+
+.algorithm-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 13px;
+}
+
+.algorithm {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 15px;
+}
+
+.algorithm h3 {
+    color: var(--primary);
+    font-size: 14px;
+    margin-bottom: 6px;
+}
+
+.algorithm p {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 18px;
+}
+
+.empty {
+    text-align: center;
+    color: var(--muted);
+    padding: 25px 10px;
+    font-size: 13px;
+}
+
+footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    padding: 25px;
+}
+
+@media(max-width: 700px) {
+    header {
+        padding: 15px 20px;
+        flex-wrap: wrap;
+    }
+
+    .menu-btn {
+        display: block;
+    }
+
+    nav {
+        display: none;
+        width: 100%;
+        flex-direction: column;
+        gap: 0;
+        padding-top: 12px;
+    }
+
+    nav.show {
+        display: flex;
+    }
+
+    nav a {
+        padding: 12px 0;
+        border-top: 1px solid var(--border);
+    }
+
+    main {
+        margin: 25px auto;
+        padding: 0 15px;
+    }
+
+    .page-heading h1 {
+        font-size: 25px;
+    }
+
+    .stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .algorithm-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .selection-row button {
+        width: 100%;
+    }
+
+    .panel {
+        padding: 17px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <a href="index.html" class="logo">event<span>kit.</span></a>
+
+    <button class="menu-btn" onclick="toggleMenu()">☰</button>
+
+    <nav id="navigation">
+        <a href="index.html">Home</a>
+        <a href="equipment.html">Equipment</a>
+        <a href="events.html">Events</a>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="allocation.html" class="active">Allocation</a>
+    </nav>
+</header>
+
+<main>
+    <div class="page-heading">
+        <h1>Smart Equipment Allocation</h1>
+        <p>Use DAA algorithms to allocate shared equipment within event budgets and availability constraints.</p>
+    </div>
+
+    <div id="message" class="message"></div>
+
+    <section class="panel">
+        <h2>Select Event</h2>
+
+        <div class="selection-row">
+            <div class="field">
+                <label for="eventSelect">Choose an event</label>
+                <select id="eventSelect">
+                    <option value="">Loading events...</option>
+                </select>
+            </div>
+
+            <button class="secondary-btn" id="viewBtn" onclick="loadResults()">
+                View Results
+            </button>
+
+            <button class="primary-btn" id="runBtn" onclick="runAllocation()">
+                Run Smart Allocation
+            </button>
+        </div>
+    </section>
+
+    <section class="panel" id="eventPanel" style="display:none;">
+        <h2 id="eventTitle">Event Details</h2>
+        <div class="event-details" id="eventDetails"></div>
+    </section>
+
+    <section id="resultsSection" style="display:none;">
+        <div class="stats">
+            <div class="stat">
+                <p>Event Budget</p>
+                <h3 id="budgetValue">₹0</h3>
+            </div>
+
+            <div class="stat">
+                <p>Allocation Cost</p>
+                <h3 id="costValue">₹0</h3>
+            </div>
+
+            <div class="stat">
+                <p>Remaining Budget</p>
+                <h3 id="remainingValue">₹0</h3>
+            </div>
+
+            <div class="stat">
+                <p>Allocated Units</p>
+                <h3 id="unitsValue">0</h3>
+            </div>
+        </div>
+
+        <section class="panel">
+            <h2>Equipment Allocation Results</h2>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Equipment</th>
+                            <th>Required</th>
+                            <th>Allocated</th>
+                            <th>Unit Cost</th>
+                            <th>Total Cost</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="allocationRows">
+                        <tr>
+                            <td colspan="6" class="empty">No results available.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="actions">
+                <button class="danger-btn" id="releaseBtn" onclick="releaseAllocation()">
+                    Release Allocations
+                </button>
+            </div>
+        </section>
+    </section>
+
+    <section class="panel">
+        <h2>DAA Algorithms Used</h2>
+
+        <div class="algorithm-grid">
+            <div class="algorithm">
+                <h3>1. Selection Sort</h3>
+                <p>Sorts equipment requirements by priority so higher-priority requirements are considered first.</p>
+            </div>
+
+            <div class="algorithm">
+                <h3>2. Merge Sort</h3>
+                <p>Sorts equipment by rental cost to support cost-efficient allocation.</p>
+            </div>
+
+            <div class="algorithm">
+                <h3>3. 0/1 Knapsack – Dynamic Programming</h3>
+                <p>Evaluates equipment choices against the available event budget.</p>
+            </div>
+
+            <div class="algorithm">
+                <h3>4. Backtracking</h3>
+                <p>Searches for a feasible equipment quantity assignment within budget and availability constraints.</p>
+            </div>
+        </div>
+
+        <p style="color:var(--muted);font-size:12px;line-height:1.6;margin-top:16px;">
+            Note: The Knapsack result is shown as a candidate-selection indicator during a new run.
+            The final saved quantities are determined by the Backtracking allocation stage.
+        </p>
+    </section>
+</main>
+
+<footer>
+    © 2026 EventKit | Smart Event Equipment Sharing and Allocation System
+</footer>
+
+<script>
+const API_EVENTS = "/api/events";
+const API_ALLOCATIONS = "/api/allocations";
+
+let selectedEvent = null;
+let hasActiveAllocations = false;
+
+function toggleMenu() {
+    document.getElementById("navigation").classList.toggle("show");
+}
+
+function money(value) {
+    return "₹" + Number(value || 0).toLocaleString("en-IN");
+}
+
+function showMessage(message, type = "info") {
+    const box = document.getElementById("message");
+    box.textContent = message;
+    box.className = "message " + type;
+    box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function clearMessage() {
+    const box = document.getElementById("message");
+    box.textContent = "";
+    box.className = "message";
+}
+
+async function requestJSON(url, options = {}) {
+    const response = await fetch(url, {
+        headers: {
+            "Content-Type": "application/json"
+        },
+        ...options
+    });
+
+    let data;
+
+    try {
+        data = await response.json();
+    } catch {
+        throw new Error("The server returned an invalid response.");
+    }
+
+    if (!response.ok || data.success === false) {
+        throw new Error(data.message || "Request failed.");
+    }
+
+    return data;
+}
+
+async function loadEvents() {
+    const select = document.getElementById("eventSelect");
+
+    try {
+        const data = await requestJSON(API_EVENTS);
+
+        const events = Array.isArray(data)
+            ? data
+            : (data.events || data.data || []);
+
+        select.innerHTML = '<option value="">Select an event</option>';
+
+        events.forEach(event => {
+            const option = document.createElement("option");
+            option.value = event.event_id;
+            option.textContent =
+                `${event.event_name} — ${event.event_date || ""}`;
+
+            select.appendChild(option);
+        });
+
+        if (events.length === 0) {
+            select.innerHTML = '<option value="">No events found</option>';
+            showMessage("Create an event before running smart allocation.", "info");
+        }
+
+    } catch (error) {
+        select.innerHTML = '<option value="">Unable to load events</option>';
+        showMessage(error.message, "error");
+    }
+}
+
+function selectedEventId() {
+    return Number(document.getElementById("eventSelect").value);
+}
+
+async function loadResults() {
+    clearMessage();
+
+    const eventId = selectedEventId();
+
+    if (!eventId) {
+        showMessage("Please select an event first.", "error");
+        return;
+    }
+
+    const button = document.getElementById("viewBtn");
+    button.disabled = true;
+    button.textContent = "Loading...";
+
+    try {
+        const data = await requestJSON(`${API_ALLOCATIONS}/${eventId}`);
+        displayResults(data);
+        showMessage("Saved allocation results loaded.", "success");
+
+    } catch (error) {
+        document.getElementById("resultsSection").style.display = "none";
+        document.getElementById("eventPanel").style.display = "none";
+        showMessage(error.message, "error");
+
+    } finally {
+        button.disabled = false;
+        button.textContent = "View Results";
+    }
+}
+
+async function runAllocation() {
+    clearMessage();
+
+    const eventId = selectedEventId();
+
+    if (!eventId) {
+        showMessage("Please select an event first.", "error");
+        return;
+    }
+
+    const button = document.getElementById("runBtn");
+    button.disabled = true;
+    button.textContent = "Running Algorithms...";
+
+    try {
+        const data = await requestJSON(`${API_ALLOCATIONS}/${eventId}`, {
+            method: "POST"
+        });
+
+        displayResults(data);
+        showMessage(data.message || "Allocation completed successfully.", "success");
+
+    } catch (error) {
+        showMessage(error.message, "error");
+
+        // If allocations already exist, show the saved results.
+        if (error.message.toLowerCase().includes("already has allocations")) {
+            await loadResults();
+        }
+
+    } finally {
+        button.disabled = false;
+        button.textContent = "Run Smart Allocation";
+    }
+}
+
+async function releaseAllocation() {
+    const eventId = selectedEventId();
+
+    if (!eventId || !hasActiveAllocations) {
+        showMessage("There are no active allocations to release.", "info");
+        return;
+    }
+
+    if (!confirm("Release all active allocations for this event?")) {
+        return;
+    }
+
+    const button = document.getElementById("releaseBtn");
+    button.disabled = true;
+    button.textContent = "Releasing...";
+
+    try {
+        const data = await requestJSON(`${API_ALLOCATIONS}/${eventId}`, {
+            method: "DELETE"
+        });
+
+        showMessage(data.message, "success");
+        await loadResults();
+
+    } catch (error) {
+        showMessage(error.message, "error");
+
+    } finally {
+        button.disabled = false;
+        button.textContent = "Release Allocations";
+    }
+}
+
+function displayResults(data) {
+    const event = data.event;
+    const summary = data.summary || {};
+    const allocations = data.allocations || [];
+
+    selectedEvent = event;
+    hasActiveAllocations = Boolean(data.has_active_allocations);
+
+    document.getElementById("eventPanel").style.display = "block";
+    document.getElementById("resultsSection").style.display = "block";
+
+    document.getElementById("eventTitle").textContent =
+        event.event_name || "Event Details";
+
+    document.getElementById("eventDetails").innerHTML = `
+        <span><strong>Date:</strong> ${escapeHTML(event.event_date || "")}</span>
+        <span><strong>Time:</strong> ${escapeHTML(event.start_time || "")} - ${escapeHTML(event.end_time || "")}</span>
+        <span><strong>Status:</strong> ${escapeHTML(event.status || "Pending")}</span>
+    `;
+
+    document.getElementById("budgetValue").textContent =
+        money(summary.budget);
+
+    document.getElementById("costValue").textContent =
+        money(summary.total_cost);
+
+    document.getElementById("remainingValue").textContent =
+        money(summary.remaining_budget);
+
+    document.getElementById("unitsValue").textContent =
+        Number(summary.allocated_units || 0).toLocaleString("en-IN");
+
+    const rows = document.getElementById("allocationRows");
+
+    if (allocations.length === 0) {
+        rows.innerHTML = `
+            <tr>
+                <td colspan="6" class="empty">
+                    No equipment requirements found for this event.
+                </td>
+            </tr>
+        `;
+    } else {
+        rows.innerHTML = allocations.map(item => {
+            const allocated = Number(item.allocated_quantity || 0);
+            const required = Number(item.required_quantity || 0);
+            const cost = Number(item.cost || 0);
+
+            const status = allocated > 0
+                ? '<span class="status allocated">Allocated</span>'
+                : '<span class="status unallocated">Not allocated</span>';
+
+            return `
+                <tr>
+                    <td>${escapeHTML(item.equipment_name || "Equipment")}</td>
+                    <td>${required}</td>
+                    <td>${allocated}</td>
+                    <td>${money(item.rental_cost ?? item.unit_cost)}</td>
+                    <td>${money(cost)}</td>
+                    <td>${status}</td>
+                </tr>
+            `;
+        }).join("");
+    }
+
+    document.getElementById("releaseBtn").style.display =
+        hasActiveAllocations ? "inline-block" : "none";
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[character]);
+}
+
+document.getElementById("eventSelect").addEventListener("change", () => {
+    clearMessage();
+    document.getElementById("resultsSection").style.display = "none";
+    document.getElementById("eventPanel").style.display = "none";
+    hasActiveAllocations = false;
+});
+
+loadEvents();
+</script>
+
+</body>
+</html>
