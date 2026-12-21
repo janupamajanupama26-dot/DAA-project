@@ -1,471 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Requirements | EventKit</title>
 
-const express = require("express");
-const router = express.Router();
-const db = require("../config/db");
-
-function validId(value) {
-    const number = Number(value);
-    return Number.isInteger(number) && number > 0;
-}
-
-function validateRequirement(data) {
-    const eventId = Number(data.event_id);
-    const equipmentId = Number(data.equipment_id);
-    const quantity = Number(data.required_quantity);
-    const priority = Number(data.priority ?? 1);
-
-    if (!validId(eventId)) {
-        return { error: "Please select a valid event." };
-    }
-
-    if (!validId(equipmentId)) {
-        return { error: "Please select valid equipment." };
-    }
-
-    if (!Number.isInteger(quantity) || quantity <= 0) {
-        return { error: "Required quantity must be a positive whole number." };
-    }
-
-    if (!Number.isInteger(priority) || priority < 1 || priority > 5) {
-        return { error: "Priority must be between 1 and 5." };
-    }
-
-    return { eventId, equipmentId, quantity, priority };
-}
-
-async function hasActiveAllocations(connection, eventId) {
-    const [rows] = await connection.query(
-        `SELECT allocation_id
-         FROM allocations
-         WHERE event_id = ?
-           AND allocation_status = 'Allocated'
-         LIMIT 1`,
-        [eventId]
-    );
-
-    return rows.length > 0;
-}
-
-async function validateEquipment(connection, equipmentId, quantity) {
-    const [rows] = await connection.query(
-        `SELECT equipment_id, total_quantity
-         FROM equipment
-         WHERE equipment_id = ?
-         FOR UPDATE`,
-        [equipmentId]
-    );
-
-    if (rows.length === 0) {
-        return { error: "Selected equipment does not exist." };
-    }
-
-    if (quantity > Number(rows[0].total_quantity)) {
-        return {
-            error: `Required quantity cannot exceed the total equipment quantity (${rows[0].total_quantity}).`
-        };
-    }
-
-    return { equipment: rows[0] };
-}
-
-// GET: Retrieve requirements for an event
-router.get("/:eventId", async (req, res) => {
-    const eventId = Number(req.params.eventId);
-
-    if (!validId(eventId)) {
-        return res.status(400).json({
-            success: false,
-            message: "Invalid event ID."
-        });
-    }
-
-    try {
-        const [rows] = await db.query(
-            `SELECT
-                er.requirement_id,
-                er.event_id,
-                er.equipment_id,
-                er.required_quantity,
-                er.priority,
-                e.equipment_name,
-                e.category,
-                e.total_quantity,
-                e.available_quantity,
-                e.rental_cost,
-                e.condition_status
-             FROM event_requirements er
-             INNER JOIN equipment e
-                ON er.equipment_id = e.equipment_id
-             WHERE er.event_id = ?
-             ORDER BY er.priority DESC, er.requirement_id DESC`,
-            [eventId]
-        );
-
-        return res.json({
-            success: true,
-            count: rows.length,
-            requirements: rows
-        });
-    } catch (error) {
-        console.error("Requirement retrieval error:", error);
-
-        return res.status(500).json({
-            success: false,
-            message: "Unable to retrieve equipment requirements.",
-            error: error.message
-        });
-    }
-});
-
-// POST: Add a requirement
-router.post("/", async (req, res) => {
-    const data = validateRequirement(req.body || {});
-
-    if (data.error) {
-        return res.status(400).json({
-            success: false,
-            message: data.error
-        });
-    }
-
-    let connection;
-    let transactionStarted = false;
-
-    try {
-        connection = await db.getConnection();
-        await connection.beginTransaction();
-        transactionStarted = true;
-
-        const [events] = await connection.query(
-            `SELECT event_id
-             FROM events
-             WHERE event_id = ?
-             FOR UPDATE`,
-            [data.eventId]
-        );
-
-        if (events.length === 0) {
-            await connection.rollback();
-            transactionStarted = false;
-
-            return res.status(404).json({
-                success: false,
-                message: "Selected event does not exist."
-            });
+    <style>
+        :root {
+            --background: #FFF9F2;
+            --primary: #C2410C;
+            --secondary: #EA5802;
+            --accent: #FED7AA;
+            --card: #FFFFFF;
+            --text: #292524;
+            --muted: #78716C;
+            --border: #F1E5D9;
+            --success: #15803D;
+            --danger: #DC2626;
+            --warning: #B45309;
+            --shadow: 0 4px 18px rgba(120, 53, 15, 0.07);
+            --radius: 14px;
         }
 
-        if (await hasActiveAllocations(connection, data.eventId)) {
-            await connection.rollback();
-            transactionStarted = false;
-
-            return res.status(409).json({
-                success: false,
-                message: "Requirements cannot be changed while this event has active allocations. Release the allocations first."
-            });
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
 
-        const equipmentCheck = await validateEquipment(
-            connection,
-            data.equipmentId,
-            data.quantity
-        );
-
-        if (equipmentCheck.error) {
-            await connection.rollback();
-            transactionStarted = false;
-
-            return res.status(400).json({
-                success: false,
-                message: equipmentCheck.error
-            });
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: var(--background);
+            color: var(--text);
         }
 
-        await connection.query(
-            `INSERT INTO event_requirements
-                (event_id, equipment_id, required_quantity, priority)
-             VALUES (?, ?, ?, ?)`,
-            [
-                data.eventId,
-                data.equipmentId,
-                data.quantity,
-                data.priority
-            ]
-        );
-
-        await connection.commit();
-        transactionStarted = false;
-
-        return res.status(201).json({
-            success: true,
-            message: "Equipment requirement added successfully."
-        });
-    } catch (error) {
-        if (connection && transactionStarted) {
-            await connection.rollback();
+        header {
+            background: white;
+            padding: 17px 6%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 10;
         }
 
-        if (error.code === "ER_DUP_ENTRY") {
-            return res.status(409).json({
-                success: false,
-                message: "This equipment is already added to the selected event."
-            });
+        .logo {
+            font-size: 29px;
+            font-weight: 800;
+            letter-spacing: -1.5px;
+            color: var(--text);
+            text-decoration: none;
         }
 
-        console.error("Requirement creation error:", error);
+        .logo span {
+            color: var(--primary);
+        }
 
-        return res.status(500).json({
-            success: false,
-            message: "Unable to add equipment requirement.",
-            error: error.message
-        });
-    } finally {
-        if (connection) connection.release();
+        nav {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+        }
+
+        nav a {
+            text-decoration: none;
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        nav a.active,
+        nav a:hover {
+            color: var(--primary);
+        }
+
+        .menu-btn {
+            display: none;
+            border: none;
+            background: none;
+            font-size: 25px;
+            cursor: pointer;
+        }
+
+        main {
+            max-width: 1250px;
+            margin: auto;
+            padding: 38px 5%;
+            min-height: 75vh;
+        }
+
+        .heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 28px;
+        }
+
+        .heading h1 {
+            font-size: 30px;
+            margin-bottom: 7px;
+        }
+
+        .heading p {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        button {
+            font-family: inherit;
+        }
+
+        .add-btn,
+        .save-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 19px;
+            border-radius: 9px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .add-btn:hover,
+        .save-btn:hover {
+            background: var(--secondary);
+            transform: translateY(-1px);
+        }
+
+        .message {
+            display: none;
+            padding: 13px 16px;
+            border-radius: 9px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .message.success {
+            display: block;
+            background: #DCFCE7;
+            color: #166534;
+        }
+
+        .message.error {
+            display: block;
+            background: #FEE2E2;
+            color: #991B1B;
+        }
+
+        .event-selector {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 22px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow);
+        }
+
+        .event-selector label,
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        select,
+        input {
+            width: 100%;
+            padding: 12px 13px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: white;
+            color: var(--text);
+            font-size: 14px;
+            outline: none;
+        }
+
+        select:focus,
+        input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(194, 65, 12, 0.09);
+        }
+
+        .event-selector select {
+            max-width: 500px;
+        }
+
+        .add-form-section {
+            display: none;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: var(--shadow);
+        }
+
+        .add-form-section.show {
+            display: block;
+        }
+
+        .form-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 15px;
+            margin-bottom: 24px;
+        }
+
+        .form-heading h2 {
+            font-size: 21px;
+            margin-bottom: 5px;
+        }
+
+        .form-heading p {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .form-close {
+            border: none;
+            background: #FFF1E7;
+            color: var(--primary);
+            padding: 9px 13px;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 19px;
+        }
+
+        .form-group {
+            min-width: 0;
+        }
+
+        .form-group small {
+            display: block;
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 6px;
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 23px;
+        }
+
+        .cancel-btn {
+            background: #F5F5F4;
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 11px 18px;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin: 25px 0;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 22px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+        .stat-card p {
+            color: var(--muted);
+            font-size: 13px;
+            margin-bottom: 9px;
+        }
+
+        .stat-card h2 {
+            color: var(--primary);
+            font-size: 27px;
+        }
+
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin: 30px 0 16px;
+        }
+
+        .section-heading h2 {
+            font-size: 21px;
+        }
+
+        .requirement-count {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .table-container {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow-x: auto;
+            box-shadow: var(--shadow);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 760px;
+        }
+
+        th,
+        td {
+            padding: 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+        }
+
+        th {
+            background: #FFF4E9;
+            color: var(--text);
+            font-weight: 700;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        tbody tr:hover {
+            background: #FFFCF8;
+        }
+
+        .equipment-name {
+            font-weight: 700;
+        }
+
+        .sub-text {
+            display: block;
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        .priority {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .priority.high {
+            background: #FEE2E2;
+            color: #991B1B;
+        }
+
+        .priority.medium {
+            background: #FEF3C7;
+            color: #92400E;
+        }
+
+        .priority.low {
+            background: #DCFCE7;
+            color: #166534;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .edit-btn,
+        .delete-btn {
+            padding: 7px 11px;
+            border: none;
+            border-radius: 7px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .edit-btn {
+            background: #FFF1E7;
+            color: var(--primary);
+        }
+
+        .delete-btn {
+            background: #FEE2E2;
+            color: #B91C1C;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 45px 20px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .empty strong {
+            display: block;
+            color: var(--text);
+            font-size: 17px;
+            margin-bottom: 8px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 23px;
+            color: var(--muted);
+            font-size: 13px;
+            border-top: 1px solid var(--border);
+            background: white;
+        }
+
+        @media (max-width: 768px) {
+            header {
+                padding: 15px 5%;
+                flex-wrap: wrap;
+            }
+
+            .menu-btn {
+                display: block;
+            }
+
+            nav {
+                display: none;
+                flex-direction: column;
+                align-items: flex-start;
+                width: 100%;
+                gap: 0;
+                padding-top: 13px;
+            }
+
+            nav.show {
+                display: flex;
+            }
+
+            nav a {
+                width: 100%;
+                padding: 12px 0;
+                border-top: 1px solid var(--border);
+            }
+
+            main {
+                padding: 27px 5%;
+            }
+
+            .heading {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .heading h1 {
+                font-size: 25px;
+            }
+
+            .add-btn {
+                width: 100%;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .add-form-section {
+                padding: 19px;
+            }
+
+            .form-actions {
+                flex-direction: column-reverse;
+            }
+
+            .form-actions button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <a href="index.html" class="logo">event<span>kit.</span></a>
+
+    <button class="menu-btn" onclick="toggleMenu()" aria-label="Toggle navigation">☰</button>
+
+    <nav id="navigation">
+        <a href="index.html">Home</a>
+        <a href="equipment.html">Equipment</a>
+        <a href="events.html">Events</a>
+        <a href="requirements.html" class="active">Requirements</a>
+        <a href="allocation.html">Smart Allocation</a>
+        <a href="dashboard.html">Dashboard</a>
+    </nav>
+</header>
+
+<main>
+
+    <section class="heading">
+        <div>
+            <h1>Event Requirements</h1>
+            <p>Specify the equipment and quantities required for each event.</p>
+        </div>
+
+        <button class="add-btn" onclick="openAddForm()">
+            + Add Requirement
+        </button>
+    </section>
+
+    <div id="message" class="message"></div>
+
+    <section class="event-selector">
+        <label for="eventSelect">Select Event</label>
+        <select id="eventSelect">
+            <option value="">Loading events...</option>
+        </select>
+    </section>
+
+    <section class="add-form-section" id="formSection">
+
+        <div class="form-heading">
+            <div>
+                <h2 id="formTitle">Add Equipment Requirement</h2>
+                <p>Choose the equipment, required quantity and priority.</p>
+            </div>
+
+            <button class="form-close" type="button" onclick="closeForm()">
+                Close ✕
+            </button>
+        </div>
+
+        <form id="requirementForm">
+
+            <input type="hidden" id="requirementId">
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label for="formEvent">Event</label>
+                    <select id="formEvent" required>
+                        <option value="">Select an event</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="formEquipment">Equipment</label>
+                    <select id="formEquipment" required>
+                        <option value="">Select equipment</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="requiredQuantity">Required Quantity</label>
+                    <input
+                        type="number"
+                        id="requiredQuantity"
+                        min="1"
+                        step="1"
+                        placeholder="Enter required quantity"
+                        required
+                    >
+                    <small id="quantityHint">Enter the number of units required.</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="priority">Priority</label>
+                    <select id="priority" required>
+                        <option value="5">5 - Very High</option>
+                        <option value="4">4 - High</option>
+                        <option value="3" selected>3 - Medium</option>
+                        <option value="2">2 - Low</option>
+                        <option value="1">1 - Very Low</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="form-actions">
+                <button type="button" class="cancel-btn" onclick="closeForm()">
+                    Cancel
+                </button>
+
+                <button type="submit" class="save-btn" id="saveButton">
+                    Save Requirement
+                </button>
+            </div>
+
+        </form>
+    </section>
+
+    <section class="stats">
+
+        <div class="stat-card">
+            <p>Total Requirements</p>
+            <h2 id="totalRequirements">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Total Units Required</p>
+            <h2 id="totalUnits">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Estimated Rental Cost</p>
+            <h2 id="totalCost">₹0</h2>
+        </div>
+
+    </section>
+
+    <section>
+        <div class="section-heading">
+            <h2>Equipment Requirements</h2>
+            <span class="requirement-count" id="requirementCount">0 records</span>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Equipment</th>
+                        <th>Required Quantity</th>
+                        <th>Available Units</th>
+                        <th>Priority</th>
+                        <th>Estimated Cost</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody id="requirementsTable">
+                    <tr>
+                        <td colspan="7" class="empty">Loading requirements...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+
+<footer>
+    © 2026 EventKit. Smart Event Equipment Sharing and Allocation System.
+</footer>
+
+<script>
+    const EVENTS_URL = "/api/events";
+    const EQUIPMENT_URL = "/api/equipment";
+    const REQUIREMENTS_URL = "/api/requirements";
+
+    let events = [];
+    let equipment = [];
+    let requirements = [];
+
+    const eventSelect = document.getElementById("eventSelect");
+    const formEvent = document.getElementById("formEvent");
+    const formEquipment = document.getElementById("formEquipment");
+    const requirementForm = document.getElementById("requirementForm");
+    const formSection = document.getElementById("formSection");
+    const requirementsTable = document.getElementById("requirementsTable");
+
+    function toggleMenu() {
+        document.getElementById("navigation").classList.toggle("show");
     }
-});
 
-// PUT: Update a requirement
-router.put("/:id", async (req, res) => {
-    const requirementId = Number(req.params.id);
+    function showMessage(message, type = "success") {
+        const box = document.getElementById("message");
 
-    if (!validId(requirementId)) {
-        return res.status(400).json({
-            success: false,
-            message: "Invalid requirement ID."
+        box.textContent = message;
+        box.className = "message " + type;
+
+        window.scrollTo({
+            top: 0,
+            behavior: "smooth"
         });
+
+        setTimeout(() => {
+            box.className = "message";
+        }, 4500);
     }
 
-    const data = validateRequirement(req.body || {});
-
-    if (data.error) {
-        return res.status(400).json({
-            success: false,
-            message: data.error
-        });
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, character => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        })[character]);
     }
 
-    let connection;
-    let transactionStarted = false;
+    async function apiRequest(url, options = {}) {
+        const response = await fetch(url, {
+            ...options,
+            headers: {
+                "Content-Type": "application/json",
+                ...(options.headers || {})
+            }
+        });
 
-    try {
-        connection = await db.getConnection();
-        await connection.beginTransaction();
-        transactionStarted = true;
+        const data = await response.json().catch(() => ({
+            success: false,
+            message: "The server returned an invalid response."
+        }));
 
-        const [existingRows] = await connection.query(
-            `SELECT requirement_id, event_id, equipment_id
-             FROM event_requirements
-             WHERE requirement_id = ?
-             FOR UPDATE`,
-            [requirementId]
-        );
-
-        if (existingRows.length === 0) {
-            await connection.rollback();
-            transactionStarted = false;
-
-            return res.status(404).json({
-                success: false,
-                message: "Equipment requirement not found."
-            });
+        if (!response.ok || data.success === false) {
+            throw new Error(data.message || "Something went wrong.");
         }
 
-        const existing = existingRows[0];
+        return data;
+    }
 
-        const eventIds = [...new Set([
-            Number(existing.event_id),
-            data.eventId
-        ])].sort((a, b) => a - b);
+    function formatCurrency(value) {
+        return "₹" + Number(value || 0).toLocaleString("en-IN", {
+            maximumFractionDigits: 2
+        });
+    }
 
-        for (const eventId of eventIds) {
-            const [events] = await connection.query(
-                `SELECT event_id
-                 FROM events
-                 WHERE event_id = ?
-                 FOR UPDATE`,
-                [eventId]
+    function populateEventDropdowns() {
+        const options = events.map(event => {
+            const label = escapeHTML(event.event_name);
+            const date = event.event_date
+                ? " (" + escapeHTML(event.event_date) + ")"
+                : "";
+
+            return `<option value="${Number(event.event_id)}">${label}${date}</option>`;
+        }).join("");
+
+        eventSelect.innerHTML =
+            '<option value="">Select an event</option>' + options;
+
+        formEvent.innerHTML =
+            '<option value="">Select an event</option>' + options;
+
+        const previousSelection = eventSelect.value;
+
+        if (previousSelection && events.some(
+            event => Number(event.event_id) === Number(previousSelection)
+        )) {
+            eventSelect.value = previousSelection;
+        } else if (events.length > 0) {
+            eventSelect.value = String(events[0].event_id);
+        }
+
+        formEvent.value = eventSelect.value;
+    }
+
+    function populateEquipmentDropdown() {
+        formEquipment.innerHTML =
+            '<option value="">Select equipment</option>' +
+            equipment.map(item => {
+                const available = Number(item.available_quantity);
+                const label = escapeHTML(item.equipment_name);
+
+                return `
+                    <option value="${Number(item.equipment_id)}">
+                        ${label} - ${available} available
+                    </option>
+                `;
+            }).join("");
+    }
+
+    async function loadEvents() {
+        const data = await apiRequest(EVENTS_URL);
+
+        events = Array.isArray(data.events) ? data.events : [];
+
+        populateEventDropdowns();
+    }
+
+    async function loadEquipment() {
+        const data = await apiRequest(EQUIPMENT_URL);
+
+        equipment = Array.isArray(data.equipment) ? data.equipment : [];
+
+        populateEquipmentDropdown();
+    }
+
+    async function loadRequirements() {
+        const eventId = eventSelect.value;
+
+        if (!eventId) {
+            requirements = [];
+            renderRequirements();
+            return;
+        }
+
+        requirementsTable.innerHTML = `
+            <tr>
+                <td colspan="7" class="empty">Loading requirements...</td>
+            </tr>
+        `;
+
+        try {
+            const data = await apiRequest(
+                `${REQUIREMENTS_URL}/${encodeURIComponent(eventId)}`
             );
 
-            if (events.length === 0) {
-                await connection.rollback();
-                transactionStarted = false;
+            requirements = Array.isArray(data.requirements)
+                ? data.requirements
+                : [];
 
-                return res.status(404).json({
-                    success: false,
-                    message: "Selected event does not exist."
-                });
-            }
+            renderRequirements();
+        } catch (error) {
+            requirements = [];
+            renderRequirements();
+
+            showMessage(error.message, "error");
         }
-
-        for (const eventId of eventIds) {
-            if (await hasActiveAllocations(connection, eventId)) {
-                await connection.rollback();
-                transactionStarted = false;
-
-                return res.status(409).json({
-                    success: false,
-                    message: "Requirements cannot be changed while the affected event has active allocations. Release the allocations first."
-                });
-            }
-        }
-
-        const equipmentCheck = await validateEquipment(
-            connection,
-            data.equipmentId,
-            data.quantity
-        );
-
-        if (equipmentCheck.error) {
-            await connection.rollback();
-            transactionStarted = false;
-
-            return res.status(400).json({
-                success: false,
-                message: equipmentCheck.error
-            });
-        }
-
-        await connection.query(
-            `UPDATE event_requirements
-             SET event_id = ?,
-                 equipment_id = ?,
-                 required_quantity = ?,
-                 priority = ?
-             WHERE requirement_id = ?`,
-            [
-                data.eventId,
-                data.equipmentId,
-                data.quantity,
-                data.priority,
-                requirementId
-            ]
-        );
-
-        await connection.commit();
-        transactionStarted = false;
-
-        return res.json({
-            success: true,
-            message: "Equipment requirement updated successfully."
-        });
-    } catch (error) {
-        if (connection && transactionStarted) {
-            await connection.rollback();
-        }
-
-        if (error.code === "ER_DUP_ENTRY") {
-            return res.status(409).json({
-                success: false,
-                message: "This equipment is already added to the selected event."
-            });
-        }
-
-        console.error("Requirement update error:", error);
-
-        return res.status(500).json({
-            success: false,
-            message: "Unable to update equipment requirement.",
-            error: error.message
-        });
-    } finally {
-        if (connection) connection.release();
-    }
-});
-
-// DELETE: Delete a requirement
-router.delete("/:id", async (req, res) => {
-    const requirementId = Number(req.params.id);
-
-    if (!validId(requirementId)) {
-        return res.status(400).json({
-            success: false,
-            message: "Invalid requirement ID."
-        });
     }
 
-    let connection;
-    let transactionStarted = false;
+    function renderRequirements() {
+        document.getElementById("totalRequirements").textContent =
+            requirements.length;
 
-    try {
-        connection = await db.getConnection();
-        await connection.beginTransaction();
-        transactionStarted = true;
-
-        const [rows] = await connection.query(
-            `SELECT requirement_id, event_id
-             FROM event_requirements
-             WHERE requirement_id = ?
-             FOR UPDATE`,
-            [requirementId]
+        const totalUnits = requirements.reduce(
+            (sum, item) => sum + Number(item.required_quantity || 0),
+            0
         );
 
-        if (rows.length === 0) {
-            await connection.rollback();
-            transactionStarted = false;
+        const totalCost = requirements.reduce(
+            (sum, item) =>
+                sum +
+                Number(item.required_quantity || 0) *
+                Number(item.rental_cost || 0),
+            0
+        );
 
-            return res.status(404).json({
-                success: false,
-                message: "Equipment requirement not found."
-            });
+        document.getElementById("totalUnits").textContent = totalUnits;
+
+        document.getElementById("totalCost").textContent =
+            formatCurrency(totalCost);
+
+        document.getElementById("requirementCount").textContent =
+            requirements.length + (requirements.length === 1 ? " record" : " records");
+
+        if (requirements.length === 0) {
+            requirementsTable.innerHTML = `
+                <tr>
+                    <td colspan="7" class="empty">
+                        <strong>No requirements added yet.</strong>
+                        Add equipment requirements for this event to get started.
+                    </td>
+                </tr>
+            `;
+            return;
         }
 
-        const eventId = Number(rows[0].event_id);
+        requirementsTable.innerHTML = requirements.map((item, index) => {
+            const quantity = Number(item.required_quantity);
+            const available = Number(item.available_quantity);
+            const cost = quantity * Number(item.rental_cost || 0);
+            const priority = Number(item.priority);
 
-        const [events] = await connection.query(
-            `SELECT event_id
-             FROM events
-             WHERE event_id = ?
-             FOR UPDATE`,
-            [eventId]
-        );
+            let priorityClass = "low";
 
+            if (priority >= 4) {
+                priorityClass = "high";
+            } else if (priority === 3) {
+                priorityClass = "medium";
+            }
+
+            return `
+                <tr>
+                    <td>${index + 1}</td>
+
+                    <td>
+                        <span class="equipment-name">
+                            ${escapeHTML(item.equipment_name)}
+                        </span>
+                        <span class="sub-text">
+                            ${escapeHTML(item.category || "General")}
+                        </span>
+                    </td>
+
+                    <td>${quantity}</td>
+
+                    <td>${available}</td>
+
+                    <td>
+                        <span class="priority ${priorityClass}">
+                            ${priority} / 5
+                        </span>
+                    </td>
+
+                    <td>${formatCurrency(cost)}</td>
+
+                    <td>
+                        <div class="action-buttons">
+                            <button
+                                class="edit-btn"
+                                onclick="editRequirement(${Number(item.requirement_id)})"
+                            >
+                                Edit
+                            </button>
+
+                            <button
+                                class="delete-btn"
+                                onclick="deleteRequirement(${Number(item.requirement_id)})"
+                            >
+                                Delete
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join("");
+    }
+
+    function openAddForm() {
         if (events.length === 0) {
-            await connection.rollback();
-            transactionStarted = false;
-
-            return res.status(404).json({
-                success: false,
-                message: "Associated event not found."
-            });
+            showMessage("Please create an event before adding requirements.", "error");
+            return;
         }
 
-        if (await hasActiveAllocations(connection, eventId)) {
-            await connection.rollback();
-            transactionStarted = false;
-
-            return res.status(409).json({
-                success: false,
-                message: "This requirement cannot be deleted while the event has active allocations. Release the allocations first."
-            });
+        if (equipment.length === 0) {
+            showMessage("Please add equipment before creating requirements.", "error");
+            return;
         }
 
-        await connection.query(
-            `DELETE FROM event_requirements
-             WHERE requirement_id = ?`,
-            [requirementId]
+        requirementForm.reset();
+
+        document.getElementById("requirementId").value = "";
+        document.getElementById("formTitle").textContent =
+            "Add Equipment Requirement";
+
+        document.getElementById("saveButton").textContent =
+            "Save Requirement";
+
+        formEvent.value = eventSelect.value;
+        document.getElementById("priority").value = "3";
+
+        updateQuantityHint();
+
+        formSection.classList.add("show");
+
+        formSection.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+    }
+
+    function closeForm() {
+        formSection.classList.remove("show");
+        requirementForm.reset();
+        document.getElementById("requirementId").value = "";
+        updateQuantityHint();
+    }
+
+    function editRequirement(id) {
+        const item = requirements.find(
+            requirement => Number(requirement.requirement_id) === Number(id)
         );
 
-        await connection.commit();
-        transactionStarted = false;
-
-        return res.json({
-            success: true,
-            message: "Equipment requirement deleted successfully."
-        });
-    } catch (error) {
-        if (connection && transactionStarted) {
-            await connection.rollback();
+        if (!item) {
+            showMessage("Requirement not found.", "error");
+            return;
         }
 
-        console.error("Requirement deletion error:", error);
+        requirementForm.reset();
 
-        return res.status(500).json({
-            success: false,
-            message: "Unable to delete equipment requirement.",
-            error: error.message
+        document.getElementById("requirementId").value = item.requirement_id;
+        document.getElementById("formTitle").textContent =
+            "Edit Equipment Requirement";
+
+        document.getElementById("saveButton").textContent =
+            "Update Requirement";
+
+        formEvent.value = item.event_id;
+        formEquipment.value = item.equipment_id;
+
+        document.getElementById("requiredQuantity").value =
+            item.required_quantity;
+
+        document.getElementById("priority").value = item.priority;
+
+        updateQuantityHint();
+
+        formSection.classList.add("show");
+
+        formSection.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
         });
-    } finally {
-        if (connection) connection.release();
     }
-});
 
-module.exports = router;
+    function updateQuantityHint() {
+        const equipmentId = Number(formEquipment.value);
+
+        const selected = equipment.find(
+            item => Number(item.equipment_id) === equipmentId
+        );
+
+        const hint = document.getElementById("quantityHint");
+
+        if (selected) {
+            hint.textContent =
+                `Total inventory: ${selected.total_quantity} units. Available now: ${selected.available_quantity} units.`;
+        } else {
+            hint.textContent = "Enter the number of units required.";
+        }
+    }
+
+    async function saveRequirement(event) {
+        event.preventDefault();
+
+        const requirementId =
+            document.getElementById("requirementId").value;
+
+        const payload = {
+            event_id: Number(formEvent.value),
+            equipment_id: Number(formEquipment.value),
+            required_quantity: Number(
+                document.getElementById("requiredQuantity").value
+            ),
+            priority: Number(document.getElementById("priority").value)
+        };
+
+        if (!payload.event_id || !payload.equipment_id) {
+            showMessage("Please select an event and equipment.", "error");
+            return;
+        }
+
+        if (!Number.isInteger(payload.required_quantity) ||
+            payload.required_quantity <= 0) {
+            showMessage("Enter a valid positive whole quantity.", "error");
+            return;
+        }
+
+        if (!Number.isInteger(payload.priority) ||
+            payload.priority < 1 ||
+            payload.priority > 5) {
+            showMessage("Priority must be between 1 and 5.", "error");
+            return;
+        }
+
+        const selectedEquipment = equipment.find(
+            item => Number(item.equipment_id) === payload.equipment_id
+        );
+
+        if (selectedEquipment &&
+            payload.required_quantity > Number(selectedEquipment.total_quantity)) {
+            showMessage(
+                "Required quantity cannot exceed total equipment quantity.",
+                "error"
+            );
+            return;
+        }
+
+        const saveButton = document.getElementById("saveButton");
+
+        saveButton.disabled = true;
+        saveButton.textContent = "Saving...";
+
+        try {
+            if (requirementId) {
+                await apiRequest(
+                    `${REQUIREMENTS_URL}/${encodeURIComponent(requirementId)}`,
+                    {
+                        method: "PUT",
+                        body: JSON.stringify(payload)
+                    }
+                );
+
+                showMessage("Equipment requirement updated successfully.");
+            } else {
+                await apiRequest(REQUIREMENTS_URL, {
+                    method: "POST",
+                    body: JSON.stringify(payload)
+                });
+
+                showMessage("Equipment requirement added successfully.");
+            }
+
+            closeForm();
+
+            eventSelect.value = String(payload.event_id);
+
+            await loadRequirements();
+            await loadEquipment();
+        } catch (error) {
+            showMessage(error.message, "error");
+        } finally {
+            saveButton.disabled = false;
+
+            saveButton.textContent =
+                document.getElementById("requirementId").value
+                    ? "Update Requirement"
+                    : "Save Requirement";
+        }
+    }
+
+    async function deleteRequirement(id) {
+        const item = requirements.find(
+            requirement => Number(requirement.requirement_id) === Number(id)
+        );
+
+        if (!item) {
+            showMessage("Requirement not found.", "error");
+            return;
+        }
+
+        const confirmed = confirm(
+            `Remove ${item.equipment_name} from this event's requirements?`
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        try {
+            await apiRequest(
+                `${REQUIREMENTS_URL}/${encodeURIComponent(id)}`,
+                {
+                    method: "DELETE"
+                }
+            );
+
+            showMessage("Equipment requirement deleted successfully.");
+
+            await loadRequirements();
+            await loadEquipment();
+        } catch (error) {
+            showMessage(error.message, "error");
+        }
+    }
+
+    eventSelect.addEventListener("change", async () => {
+        closeForm();
+        formEvent.value = eventSelect.value;
+        await loadRequirements();
+    });
+
+    formEquipment.addEventListener("change", updateQuantityHint);
+
+    formEvent.addEventListener("change", () => {
+        eventSelect.value = formEvent.value;
+    });
+
+    requirementForm.addEventListener("submit", saveRequirement);
+
+    async function initializePage() {
+        try {
+            await Promise.all([
+                loadEvents(),
+                loadEquipment()
+            ]);
+
+            if (events.length === 0) {
+                requirements = [];
+                renderRequirements();
+
+                showMessage(
+                    "No events found. Create an event before adding requirements.",
+                    "error"
+                );
+
+                return;
+            }
+
+            await loadRequirements();
+        } catch (error) {
+            requirementsTable.innerHTML = `
+                <tr>
+                    <td colspan="7" class="empty">
+                        Unable to load data. Please refresh the page.
+                    </td>
+                </tr>
+            `;
+
+            showMessage(error.message, "error");
+        }
+    }
+
+    initializePage();
+</script>
+
+</body>
+</html>
